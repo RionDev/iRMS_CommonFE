@@ -8,7 +8,7 @@ interface ModalProps {
   children: ReactNode;
   /** 본문 최대 너비. 기본 480px */
   maxWidth?: number | string;
-  /** true 면 바깥 클릭·ESC 로 안 닫힘 — 입력 폼처럼 실수로 닫히면 안 되는 모달. 닫기(✕)·취소·저장 버튼으로만 */
+  /** true 면 바깥 클릭으로 안 닫힘 — 입력 폼처럼 실수로 닫히면 안 되는 모달. ESC·닫기(✕)·취소·저장으로만 */
   staticBackdrop?: boolean;
 }
 
@@ -26,11 +26,17 @@ export function Modal({
   useEffect(() => {
     if (!isOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !staticBackdrop) onClose();
+      if (e.key === "Escape") { e.stopImmediatePropagation(); onClose(); }   // 모달이 맨 위 — ESC 는 모달만 닫는다 (뒤의 드로어는 그대로)
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [isOpen, onClose, staticBackdrop]);
+    window.addEventListener("keydown", onKey, true);   // capture — 드로어의 ESC 보다 먼저
+    const prev = Number(document.body.dataset.modalOpen ?? "0");
+    document.body.dataset.modalOpen = String(prev + 1);
+    return () => {
+      window.removeEventListener("keydown", onKey, true);
+      const n = Number(document.body.dataset.modalOpen ?? "1") - 1;
+      if (n <= 0) delete document.body.dataset.modalOpen; else document.body.dataset.modalOpen = String(n);
+    };
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 

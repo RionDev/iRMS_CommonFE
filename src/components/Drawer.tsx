@@ -20,7 +20,7 @@ export function Drawer({ isOpen, onClose, width = "480px", children }: DrawerPro
   useEffect(() => {
     if (!isOpen) return;
     const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape" && !document.body.dataset.modalOpen) onClose();   // 모달이 떠 있으면 모달이 먼저 닫힌다
     };
     window.addEventListener("keydown", handler);
     const prevOverflow = document.body.style.overflow;
