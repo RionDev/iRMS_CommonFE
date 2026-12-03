@@ -27,9 +27,9 @@ const at = "2026-12-03T10:00:00";
 const INBOX: Inbox = {
   unread: 2,
   items: [
-    { key: "notice:5", type: "notice", title: "서버 점검 안내", at, read: false, notice_idx: 5, app_name: null, count: null },
-    { key: "key-expiring:9", type: "key", title: '"batch" 3일 뒤 만료', at, read: false, notice_idx: null, app_name: null, count: null },
-    { key: "notice:4", type: "update", title: "통계 메뉴 추가", at, read: true, notice_idx: 4, app_name: "샘플", count: null },
+    { key: "key-expiring:9", type: "key", title: '"batch" 3일 뒤 만료', at: "2026-12-06T10:00:00", read: false, action: true, notice_idx: null, app_name: null, count: null },
+    { key: "notice:5", type: "notice", title: "서버 점검 안내", at, read: false, action: false, notice_idx: 5, app_name: null, count: null },
+    { key: "notice:4", type: "update", title: "통계 메뉴 추가", at, read: true, action: false, notice_idx: 4, app_name: "샘플", count: null },
   ],
 };
 
@@ -75,14 +75,37 @@ describe("NotificationBell", () => {
     expect(screen.getByText("[키]")).toBeInTheDocument();
   });
 
-  it("mark all sends every visible key", async () => {
+  it("mark all sends only notice keys (action items stay until handled)", async () => {
     render(<NotificationBell />);
     await screen.findByTestId("notification-dot");
     fireEvent.click(screen.getByRole("button", { name: "알림" }));
     fireEvent.click(await screen.findByText("모두 읽음"));
-    await waitFor(() =>
-      expect(svc.markRead).toHaveBeenCalledWith(["notice:5", "key-expiring:9", "notice:4"]),
-    );
+    await waitFor(() => expect(svc.markRead).toHaveBeenCalledWith(["notice:5", "notice:4"]));
+    // 키 만료는 처리 전이라 빨간 점이 남는다
+    expect(screen.getByTestId("notification-dot")).toBeInTheDocument();
+  });
+
+  it("clicking a key item does not mark read and opens key modal", async () => {
+    render(<NotificationBell />);
+    await screen.findByTestId("notification-dot");
+    fireEvent.click(screen.getByRole("button", { name: "알림" }));
+    fireEvent.click(await screen.findByText('"batch" 3일 뒤 만료'));
+    await new Promise((r) => setTimeout(r, 10));
+    expect(svc.markRead).not.toHaveBeenCalled();
+  });
+
+  it("key item shows its expiry date on the right", async () => {
+    render(<NotificationBell />);
+    await screen.findByTestId("notification-dot");
+    fireEvent.click(screen.getByRole("button", { name: "알림" }));
+    expect(await screen.findByText("12/6 만료")).toBeInTheDocument();
+  });
+
+  it("has a link to the full board", async () => {
+    render(<NotificationBell />);
+    await screen.findByTestId("notification-dot");
+    fireEvent.click(screen.getByRole("button", { name: "알림" }));
+    expect(screen.getByRole("link", { name: "전체 보기" })).toHaveAttribute("href", "/notices");
   });
 
   it("empty list shows 새 알림이 없습니다", async () => {

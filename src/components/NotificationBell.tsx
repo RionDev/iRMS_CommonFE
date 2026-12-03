@@ -4,7 +4,7 @@ import { useThemeStore } from "../stores/themeStore";
 import type { Inbox, InboxItem, InboxItemType, NoticeDetail } from "../types/notification";
 import { ApiKeyModal } from "./ApiKeyModal";
 import { HeaderIconButton } from "./HeaderIconButton";
-import { Modal } from "./Modal";
+import { NoticeDetailModal } from "./NoticeDetailModal";
 
 /** 새 알림 확인 주기 (설계값 60초) — 창이 다시 활성화될 때도 확인한다 */
 const POLL_MS = 60_000;
@@ -30,14 +30,27 @@ function relativeTime(iso: string, now: Date = new Date()): string {
   return day === 1 ? "어제" : `${day}일 전`;
 }
 
+/** 오른쪽 시각 — 키는 만료 날짜("12/6 만료"), 나머지는 상대 시각 */
+function itemTime(item: InboxItem): string {
+  if (item.type === "key") {
+    const d = new Date(item.at);
+    return `${d.getMonth() + 1}/${d.getDate()} 만료`;
+  }
+  return relativeTime(item.at);
+}
+
+/** 벨에서 게시판으로 — 포털의 공지사항 페이지 */
+const BOARD_URL = "/notices";
+
 function itemTitle(item: InboxItem): string {
   return item.type === "update" && item.app_name ? `${item.app_name} · ${item.title}` : item.title;
 }
 
 /**
  * 헤더 알림 벨 — 공지·업데이트 내용·API 키 만료·가입 요청 (BE notice-service).
- * 안 읽은 알림이 있으면 아이콘 왼쪽 위에 빨간 점. 항목을 누르면 읽음으로 기록한다
- * (벨을 열기만 해서는 읽음이 되지 않는다). 조회 실패는 조용히 무시하고 점을 숨긴다.
+ * 안 읽은 알림이 있으면 아이콘 왼쪽 위에 빨간 점. 공지·업데이트는 누르면 읽음으로 기록한다
+ * (벨을 열기만 해서는 읽음이 되지 않는다). 키 만료·가입 요청은 처리해야 할 일이라 읽음이 없고,
+ * 처리(키 폐기·가입 승인/거절)되어 목록에서 빠질 때까지 빨간 점이 남는다. 조회 실패는 조용히 무시하고 점을 숨긴다.
  */
 export function NotificationBell() {
   const { theme } = useThemeStore();
@@ -95,8 +108,10 @@ export function NotificationBell() {
     markRead(keys).then(refresh).catch(refresh);
   };
 
+  const unreadNotices = inbox.items.filter((i) => !i.action && !i.read);
+
   const openItem = (item: InboxItem) => {
-    read([item.key]);
+    if (!item.action) read([item.key]);
     setOpen(false);
     if ((item.type === "notice" || item.type === "update") && item.notice_idx != null) {
       getNoticeDetail(item.notice_idx)
@@ -170,13 +185,13 @@ export function NotificationBell() {
             <span>알림</span>
             <button
               type="button"
-              onClick={() => read(inbox.items.map((i) => i.key))}
-              disabled={inbox.unread === 0}
+              onClick={() => read(inbox.items.filter((i) => !i.action).map((i) => i.key))}
+              disabled={unreadNotices.length === 0}
               style={{
                 background: "none",
                 border: "none",
-                color: inbox.unread === 0 ? theme.colors.textMuted : theme.colors.primary,
-                cursor: inbox.unread === 0 ? "default" : "pointer",
+                color: unreadNotices.length === 0 ? theme.colors.textMuted : theme.colors.primary,
+                cursor: unreadNotices.length === 0 ? "default" : "pointer",
                 fontSize: theme.fontSize.sm,
               }}
             >
@@ -216,29 +231,37 @@ export function NotificationBell() {
                     {itemTitle(item)}
                   </span>
                   <span style={{ flexShrink: 0, color: theme.colors.textMuted, fontWeight: 400, fontSize: theme.fontSize.sm }}>
-                    {relativeTime(item.at)}
+                    {itemTime(item)}
                   </span>
                 </button>
               ))
             )}
           </div>
+          <a
+            href={BOARD_URL}
+            style={{
+              display: "block",
+              padding: "10px 14px",
+              borderTop: `1px solid ${theme.colors.border}`,
+              textAlign: "center",
+              color: theme.colors.primary,
+              fontSize: theme.fontSize.sm,
+              textDecoration: "none",
+            }}
+          >
+            전체 보기
+          </a>
         </div>
       )}
 
-      <Modal isOpen={detail !== null} onClose={() => setDetail(null)} title={detail?.title ?? ""} maxWidth={560}>
-        {detail && (
-          <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-            <div style={{ color: theme.colors.textMuted, fontSize: theme.fontSize.sm }}>
-              {detail.kind === 1 ? "업데이트" : "공지"}
-              {detail.app_name ? ` · ${detail.app_name}` : ""} · {new Date(detail.created_at).toLocaleString()}
-            </div>
-            <div style={{ whiteSpace: "pre-wrap", lineHeight: 1.7, color: theme.colors.text }}>{detail.body}</div>
-          </div>
-        )}
-      </Modal>
-      <Modal isOpen={missing} onClose={() => setMissing(false)} title="알림" maxWidth={400}>
-        <div style={{ color: theme.colors.text }}>삭제되었거나 더 이상 볼 수 없는 글입니다.</div>
-      </Modal>
+      <NoticeDetailModal
+        detail={detail}
+        missing={missing}
+        onClose={() => {
+          setDetail(null);
+          setMissing(false);
+        }}
+      />
       <ApiKeyModal isOpen={keyModalOpen} onClose={() => setKeyModalOpen(false)} />
     </div>
   );
