@@ -46,6 +46,7 @@ function UserListPage() {
 | `version`         | `string`        | —          | 푸터 "Version X.X.X" 표시 (`__APP_VERSION__` 주입값)                          |
 | `contentMaxWidth` | `string`        | `"960px"`  | 메인 영역 최대 너비. FHD 절반 브라우저에서 꽉 차는 크기                       |
 | `appMinWidth`     | `string`        | `"1180px"` | 앱 최소 너비. 이보다 작으면 페이지 가로 스크롤 발생                           |
+| `guide`           | `GuideConfig`   | —          | 화면 사용 안내 (1.3 참조). 주면 헤더에 `?` 버튼이 생긴다                       |
 | `children`        | `ReactNode`     | —          | 메인 영역 콘텐츠                                                              |
 
 ### 1.2. SidebarItem
@@ -95,6 +96,34 @@ export const adminNavItems: SidebarItem[] = [
 앱에서 store를 props로 전달하지 않는다.
 
 ---
+
+### 1.3. 사용 안내 (GuideTour)
+
+**서비스 중인 모든 화면은 `guide` 를 준다.** 사용자가 그 화면에 처음 오면 화면 나머지를 어둡게 하고 한 군데씩 밝히며 설명을 띄운다(이전·다음·건너뛰기, ←/→, Esc). 헤더 `?` 로 언제든 다시 연다.
+
+```tsx
+<AppLayout
+  title="샘플 검색"
+  appName="샘플"
+  guide={{
+    id: "sample/search",          // <앱>/<화면>. 본 기록 키. 내용을 크게 바꿔 다시 보여 줄 땐 "sample/search@2"
+    withHeader: true,             // 앱 첫 화면에만 — 앱 이동·알림·내 메뉴 설명을 뒤에 붙인다
+    steps: [
+      { target: "sidebar", title: "메뉴", body: "..." },   // AppLayout 사이드바 메뉴
+      { target: "sample-search", title: "검색", body: "..." },
+    ],
+  }}
+>
+  <div data-guide="sample-search">...</div>
+</AppLayout>
+```
+
+- 대상은 `data-guide="<target>"` 로 단다. 공통 대상: `sidebar`, `header-apps`, `header-bell`, `header-profile`, `header-help`.
+- 화면에 없는 대상(권한으로 숨은 버튼, 데이터가 없어 안 그려진 표 등)의 단계는 건너뛴다 — 권한별로 안내를 따로 만들지 않는다.
+- 마지막에 "안내 다시 보기"(`?`) 단계가 자동으로 붙는다.
+- 본 기록은 브라우저 localStorage `IRMS_GUIDE_SEEN:<사용자 idx>:<id>` (다른 PC·브라우저에서는 한 번 더 뜬다). "다음부터 자동으로 띄우지 않기"를 끄고 닫으면 다음에도 뜬다.
+- 문구는 사용자 말로, 화면에서 보이는 이름 그대로 쓴다. 한 단계 두세 문장.
+- 화면에 새 기능(버튼·영역)을 넣으면 그 화면 `guide` 에 단계를 추가하고, 꼭 다시 보여 줘야 하면 `id` 판을 올린다.
 
 ## 2. Avatar
 

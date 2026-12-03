@@ -22,6 +22,7 @@
 | `ChangePasswordModal` | `components/AppLayout.tsx`         | 본인 비밀번호 변경 모달. AppLayout 내부에서 쓰이나 외부에서도 재사용 가능.                      |
 | `Input`               | `components/Input.tsx`             | `label?: string`, `error?: string` + 기본 input 속성                                            |
 | `NotificationBell`    | `components/NotificationBell.tsx`  | 헤더 알림 벨 (AppLayout 이 앱 런처 옆에 둔다). 공지·업데이트·키 만료·가입 요청, 안 읽음이면 왼쪽 위 빨간 점. BE notice-service `/api/notice/me*` |
+| `GuideTour`           | `components/GuideTour.tsx`         | 화면 사용 안내(단계별 강조). 보통 직접 안 쓰고 `AppLayout` `guide` prop 으로 준다. `HEADER_GUIDE_STEPS`·`HELP_GUIDE_STEP`, 타입 `GuideConfig`·`GuideStep`. `docs/components.md` 1.3 |
 | `HeaderIconButton`    | `components/HeaderIconButton.tsx`  | 헤더(primary 배경) 아이콘 버튼 + 툴팁 (`tooltip` 이 aria-label)                                  |
 | `Modal`               | `components/Modal.tsx`             | `isOpen`, `onClose`, `title`, `children`, `maxWidth?`(기본 480)                                 |
 | `ApiKeyModal`         | `components/ApiKeyModal.tsx`       | 내 API 키 목록·생성(전문 1회 표시)·무효화 모달. 프로필 메뉴 "API 키 관리" 가 연다.            |
@@ -146,6 +147,7 @@
 - 앱 안의 기능 노출은 `useFeatures(path).can(key)`로 정한다 — DB `app_features` 기반. 숨기기만 하고 차단은 BE가 한다
 - `AppLayout`은 `useAuthStore`, `useAppsStore`, `useThemeStore`를 직접 참조하므로 앱에서 store를 props로 전달하지 않아도 된다
 - 앱 내부 페이지/컴포넌트는 `theme`를 정적 import 하지 않고 `useThemeStore().theme`로 구독해 다크모드 전환에 반응한다
+- 서비스 중인 화면은 `AppLayout` `guide` 로 사용 안내를 준다 — 화면에 기능을 더하면 안내 단계도 같이 고친다 (`docs/components.md` 1.3)
 - 페이지 이름은 `AppLayout`의 `title` prop으로만 표시한다 — body 최상단에 같은 제목(`<h2>`)을 다시 출력하지 않는다 (헤더에 `{appName} | {title}`로 이미 노출됨)
 - **Role은 대문자 영어 문자열**(`"ADMIN" | "LEAD" | "MEMBER" | "GUEST"`)로 주고받는다 — BE/JWT/FE 공통 규약. 숫자 변환 금지. 사용자 표시 문구는 `ROLE_LABEL` 로 조회한다.
 - **Team도 대문자 영어 문자열**(`"ENGINE" | "ANALYST"`)로 주고받는다 — BE/JWT/FE 공통 규약. 숫자 변환 금지. 사용자 표시 문구는 `TEAM_LABEL` 로 조회한다.

@@ -1,6 +1,7 @@
 import {
   type FormEvent,
   type ReactNode,
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -19,6 +20,14 @@ import { Input } from "./Input";
 import { HeaderIconButton } from "./HeaderIconButton";
 import { Modal } from "./Modal";
 import { NotificationBell } from "./NotificationBell";
+import {
+  GuideTour,
+  HEADER_GUIDE_STEPS,
+  HELP_GUIDE_STEP,
+  isGuideSeen,
+  markGuideSeen,
+  type GuideConfig,
+} from "./GuideTour";
 import { ApiKeyModal } from "./ApiKeyModal";
 
 export interface SidebarLeaf {
@@ -98,6 +107,11 @@ interface AppLayoutProps {
    * 앱/테이블 등 콘텐츠는 줄어들지 않는다.
    */
   appMinWidth?: string;
+  /**
+   * 화면 사용 안내. 주면 헤더에 `?` 버튼이 생기고, 사용자가 이 화면에 처음 왔을 때 자동으로 뜬다.
+   * 대상 요소에 `data-guide="<target>"` 를 단다. `docs/components.md` "GuideTour" 참조.
+   */
+  guide?: GuideConfig;
   children: ReactNode;
 }
 
@@ -534,7 +548,7 @@ function AppLauncher() {
   const visibleApps = APP_NAV.filter((app) => hasAppAccess(apps, app.href));
 
   return (
-    <div ref={ref} style={{ position: "relative" }}>
+    <div ref={ref} data-guide="header-apps" style={{ position: "relative" }}>
       <HeaderIconButton onClick={() => setOpen((v) => !v)} tooltip="앱">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
           <circle cx="6" cy="6" r="2" />
@@ -599,6 +613,7 @@ function ProfileMenu({
   return (
     <div
       ref={ref}
+      data-guide="header-profile"
       style={{ position: "relative" }}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
@@ -1032,6 +1047,7 @@ function Sidebar({
       </div>
 
       <nav
+        data-guide="sidebar"
         style={{
           flex: 1,
           padding: "12px 8px",
@@ -1077,6 +1093,7 @@ export function AppLayout({
   version,
   contentMaxWidth = "1400px",
   appMinWidth = "1180px",
+  guide,
   children,
 }: AppLayoutProps) {
   const { theme } = useThemeStore();
@@ -1084,6 +1101,27 @@ export function AppLayout({
   const [collapsed, setCollapsed] = useState<boolean>(getInitialCollapsed);
   const { pathname } = useLocation();
   const activeGroup = findActiveGroup(pathname, sidebarItems);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const guideId = guide?.id;
+  const userIdx = user?.sub;
+
+  // 이 화면에 처음 왔으면 화면이 그려진 뒤 안내를 띄운다
+  useEffect(() => {
+    if (!guideId || userIdx == null || isGuideSeen(userIdx, guideId)) return;
+    const t = window.setTimeout(() => setGuideOpen(true), 700);
+    return () => window.clearTimeout(t);
+  }, [guideId, userIdx]);
+
+  const guideSteps = guide
+    ? [...guide.steps, ...(guide.withHeader ? HEADER_GUIDE_STEPS : []), HELP_GUIDE_STEP]
+    : [];
+  const closeGuide = useCallback(
+    (dontShowAgain: boolean) => {
+      setGuideOpen(false);
+      if (dontShowAgain && guideId && userIdx != null) markGuideSeen(userIdx, guideId);
+    },
+    [guideId, userIdx],
+  );
 
   const toggleCollapsed = () => {
     setCollapsed((v) => {
@@ -1186,8 +1224,21 @@ export function AppLayout({
           </div>
           {isAuthenticated && user && (
             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              {guide && (
+                <span data-guide="header-help" style={{ display: "inline-flex" }}>
+                  <HeaderIconButton onClick={() => setGuideOpen(true)} tooltip="사용 안내">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+                      <path d="M12 17h.01" />
+                    </svg>
+                  </HeaderIconButton>
+                </span>
+              )}
               <AppLauncher />
-              <NotificationBell />
+              <span data-guide="header-bell" style={{ display: "inline-flex" }}>
+                <NotificationBell />
+              </span>
               <ThemeToggle />
               <span
                 style={{
@@ -1260,6 +1311,9 @@ export function AppLayout({
           </div>
         </footer>
       </div>
+      {guideOpen && guideSteps.length > 0 && (
+        <GuideTour key={guideId} steps={guideSteps} onClose={closeGuide} />
+      )}
     </div>
   );
 }
