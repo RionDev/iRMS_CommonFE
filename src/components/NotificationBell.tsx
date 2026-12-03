@@ -39,8 +39,8 @@ function itemTime(item: InboxItem): string {
   return relativeTime(item.at);
 }
 
-/** 벨에서 게시판으로 — 포털의 공지사항 페이지 */
-const BOARD_URL = "/notices";
+/** 벨에서 게시판으로 — 포털 첫 화면의 공지사항 게시판 */
+const BOARD_URL = "/#notices";
 
 function itemTitle(item: InboxItem): string {
   return item.type === "update" && item.app_name ? `${item.app_name} · ${item.title}` : item.title;

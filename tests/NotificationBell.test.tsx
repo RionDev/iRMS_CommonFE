@@ -105,7 +105,7 @@ describe("NotificationBell", () => {
     render(<NotificationBell />);
     await screen.findByTestId("notification-dot");
     fireEvent.click(screen.getByRole("button", { name: "알림" }));
-    expect(screen.getByRole("link", { name: "전체 보기" })).toHaveAttribute("href", "/notices");
+    expect(screen.getByRole("link", { name: "전체 보기" })).toHaveAttribute("href", "/#notices");
   });
 
   it("empty list shows 새 알림이 없습니다", async () => {
