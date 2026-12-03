@@ -177,4 +177,15 @@ describe("NotificationBell", () => {
     expect(await screen.findByText("삭제되었거나 더 이상 볼 수 없는 글입니다.")).toBeInTheDocument();
     await waitFor(() => expect(vi.mocked(svc.getInbox).mock.calls.length).toBeGreaterThanOrEqual(2));
   });
+
+  it("a notice disappears from the list once read", async () => {
+    render(<NotificationBell />);
+    await screen.findByTestId("notification-dot");
+    fireEvent.click(screen.getByRole("button", { name: "알림" }));
+    fireEvent.click(await screen.findByText("모두 읽음"));
+    expect(screen.queryByText("서버 점검 안내")).toBeNull();
+    expect(screen.queryByText("샘플 · 통계 메뉴 추가")).toBeNull();
+    // 처리해야 할 일은 남는다
+    expect(screen.getByText('"batch" 3일 뒤 만료')).toBeInTheDocument();
+  });
 });

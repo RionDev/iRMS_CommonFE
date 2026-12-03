@@ -48,7 +48,7 @@ function itemTitle(item: InboxItem): string {
 
 /**
  * 헤더 알림 벨 — 공지·업데이트 내용·API 키 만료·가입 요청 (BE notice-service).
- * 안 읽은 알림이 있으면 아이콘 왼쪽 위에 빨간 점. 공지·업데이트는 누르면 읽음으로 기록한다
+ * 안 읽은 알림이 있으면 아이콘 왼쪽 위에 빨간 점. 공지·업데이트는 누르면 읽음으로 기록하고 목록에서 빠진다
  * (벨을 열기만 해서는 읽음이 되지 않는다). 키 만료·가입 요청은 처리해야 할 일이라 읽음이 없고,
  * 처리(키 폐기·가입 승인/거절)되어 목록에서 빠질 때까지 빨간 점이 남는다. 조회 실패는 조용히 무시하고 점을 숨긴다.
  */
@@ -100,11 +100,11 @@ export function NotificationBell() {
   const read = (keys: string[]) => {
     if (keys.length === 0) return;
     seq.current += 1;
-    // 화면은 바로 읽음으로 바꾸고, 서버 결과로 다시 맞춘다
-    setInbox((cur) => ({
-      unread: cur.items.filter((i) => !i.read && !keys.includes(i.key)).length,
-      items: cur.items.map((i) => (keys.includes(i.key) ? { ...i, read: true } : i)),
-    }));
+    // 읽은 공지·업데이트는 목록에서 바로 뺀다 (서버도 다음 조회부터 내려 주지 않는다)
+    setInbox((cur) => {
+      const items = cur.items.filter((i) => i.action || !keys.includes(i.key));
+      return { unread: items.filter((i) => !i.read).length, items };
+    });
     markRead(keys).then(refresh).catch(refresh);
   };
 
