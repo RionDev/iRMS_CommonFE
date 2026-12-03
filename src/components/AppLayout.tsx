@@ -38,7 +38,9 @@ function isGroup(item: SidebarItem): item is SidebarGroup {
 }
 
 function pathMatchesLeaf(pathname: string, to: string): boolean {
-  return pathname === to || pathname.endsWith(to);
+  // to 에 붙은 ?쿼리·#해시는 비교하지 않는다 (NavLink 활성 판정과 같게 경로만 본다)
+  const path = to.split(/[?#]/)[0];
+  return pathname === path || pathname.endsWith(path);
 }
 
 function findActiveGroup(
@@ -167,17 +169,6 @@ const APP_NAV: AppNavItem[] = [
         <rect x="2" y="14" width="20" height="8" rx="2" ry="2" />
         <line x1="6" y1="6" x2="6.01" y2="6" />
         <line x1="6" y1="18" x2="6.01" y2="18" />
-      </svg>
-    ),
-  },
-  {
-    label: "통계",
-    href: "/statistics/",
-    icon: (
-      <svg {...APP_NAV_ICON_PROPS}>
-        <line x1="18" y1="20" x2="18" y2="10" />
-        <line x1="12" y1="20" x2="12" y2="4" />
-        <line x1="6" y1="20" x2="6" y2="14" />
       </svg>
     ),
   },
