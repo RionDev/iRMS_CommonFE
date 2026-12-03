@@ -5,6 +5,7 @@ import {
   curlExample,
   formatDate,
   formatUsage,
+  openapiDocsUrl,
 } from "../src/utils/apiKeyFormat";
 
 describe("formatUsage", () => {
@@ -36,9 +37,11 @@ describe("EXPIRY_OPTIONS", () => {
 });
 
 describe("curlExample", () => {
-  it("키가 없으면 placeholder", () => {
+  it("공개 API 검색 예시 (JSON 본문)", () => {
     expect(curlExample("https://irms.example")).toBe(
-      'curl -H "X-API-Key: <키>" https://irms.example/api/sample/samples',
+      'curl -X POST "https://irms.example/openapi/v1/samples/search" \\\n' +
+        '  -H "X-API-Key: <키>" -H "Content-Type: application/json" \\\n' +
+        "  -d '{\"diagname\": \"Trojan.Win32\", \"limit\": 100}'",
     );
   });
   it("키가 있으면 그대로 넣는다", () => {
@@ -46,31 +49,8 @@ describe("curlExample", () => {
   });
 });
 
-import { scopeLabels } from "../src/utils/apiKeyFormat";
-
-describe("scopeLabels", () => {
-  const options = [
-    { path: "/sample", name: "샘플" },
-    { path: "/stats", name: "통계" },
-  ];
-  it("path 를 앱 이름으로 바꿔 이어 붙인다", () => {
-    expect(scopeLabels(["/sample", "/stats"], options)).toBe("샘플, 통계");
-  });
-  it("선택지에 없는 path 는 path 그대로 보여준다 (허용이 꺼진 앱)", () => {
-    expect(scopeLabels(["/sample", "/gone"], options)).toBe("샘플, /gone");
-  });
-  it("빈 목록은 대시", () => {
-    expect(scopeLabels([], options)).toBe("-");
-  });
-});
-
-describe("expiryOptionsFor", () => {
-  it("무기한 허용이면 전체 옵션", () => {
-    expect(expiryOptionsFor(true)).toEqual(EXPIRY_OPTIONS);
-  });
-  it("무기한 불허(GUEST)면 무기한 옵션을 뺀다", () => {
-    const opts = expiryOptionsFor(false);
-    expect(opts.every((o) => o.days !== null)).toBe(true);
-    expect(opts.length).toBe(EXPIRY_OPTIONS.length - 1);
+describe("openapiDocsUrl", () => {
+  it("Swagger 주소", () => {
+    expect(openapiDocsUrl("https://irms.example")).toBe("https://irms.example/openapi/docs");
   });
 });

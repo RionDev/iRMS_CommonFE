@@ -138,7 +138,7 @@ function Toolbar() {
 ```
 
 - 불러오기 전(`loaded=false`)·실패 시 `can()` 은 `false` — 기본 차단.
-- FE 는 숨기기만 한다. 실제 차단은 BE `feature_dependency` 가 JWT·API 키 모두에 같은 규칙으로 한다 (403).
+- FE 는 숨기기만 한다. 실제 차단은 BE `feature_dependency` 가 한다 (로그인 JWT 전용, 403).
 - 판정은 BE 가 users 의 현재 role/team 으로 한다. 권한이 바뀌면 새로고침해야 화면에 반영된다.
 
 ### Role 상수
@@ -179,6 +179,7 @@ interface AuthPayload {
 
 ## API 키
 
-- 사용자가 프로필 메뉴 "API 키 관리"(`ApiKeyModal`)에서 발급한다. BE 샘플 조회·다운로드 API 전용이다.
+- 사용자가 프로필 메뉴 "API 키 관리"(`ApiKeyModal`)에서 발급한다. **공개 API(`/openapi/v1/*`) 전용**이다 — 내부 API(`/api/*`)는 키를 받지 않는다(401). 사용법은 Swagger `/openapi/docs`.
+- 어떤 공개 API 를 누가 쓸 수 있는지·검색 최대 건수는 관리자 앱 "API 관리" 가 정한다. 관리자가 키를 폐기할 수도 있다.
 - FE 는 키를 저장하거나 요청에 붙이지 않는다. 키는 외부 스크립트가 `X-API-Key` 헤더로 쓴다.
 - 한도·최대 개수는 `GET /api/auth/api-keys` 의 `limits` 로 받아 표시한다.

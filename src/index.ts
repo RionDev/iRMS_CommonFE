@@ -82,7 +82,6 @@ export type {
   ApiKeyListResponse,
   CreateApiKeyRequest,
   CreateApiKeyResponse,
-  ScopeOption,
 } from "./types/apiKey";
 export {
   Role,
@@ -117,5 +116,5 @@ export {
   curlExample,
   formatDate,
   formatUsage,
-  scopeLabels,
+  openapiDocsUrl,
 } from "./utils/apiKeyFormat";

@@ -29,16 +29,16 @@ export function apiBaseUrl(): string {
   return configured || window.location.origin;
 }
 
+/** 공개 API 검색 호출 예 (JSON 본문). */
 export function curlExample(baseUrl: string, key = "<키>"): string {
-  return `curl -H "X-API-Key: ${key}" ${baseUrl}/api/sample/samples`;
+  return (
+    `curl -X POST "${baseUrl}/openapi/v1/samples/search" \\\n` +
+    `  -H "X-API-Key: ${key}" -H "Content-Type: application/json" \\\n` +
+    `  -d '{"diagname": "Trojan.Win32", "limit": 100}'`
+  );
 }
 
-/** 키 scopes(path 목록)를 앱 이름으로 바꿔 ", " 로 잇는다. 선택지에 없는 path(허용이 꺼진 앱)는 path 그대로. */
-export function scopeLabels(
-  scopes: string[],
-  options: { path: string; name: string }[],
-): string {
-  if (scopes.length === 0) return "-";
-  const byPath = new Map(options.map((o) => [o.path, o.name]));
-  return scopes.map((p) => byPath.get(p) ?? p).join(", ");
+/** 공개 API 사용법 문서 (Swagger). */
+export function openapiDocsUrl(baseUrl: string): string {
+  return `${baseUrl}/openapi/docs`;
 }
