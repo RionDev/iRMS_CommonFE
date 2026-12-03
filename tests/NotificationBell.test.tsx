@@ -101,11 +101,12 @@ describe("NotificationBell", () => {
     expect(await screen.findByText("12/6 만료")).toBeInTheDocument();
   });
 
-  it("has a link to the full board", async () => {
+  it("has no link to a board (the portal is the board)", async () => {
     render(<NotificationBell />);
     await screen.findByTestId("notification-dot");
     fireEvent.click(screen.getByRole("button", { name: "알림" }));
-    expect(screen.getByRole("link", { name: "전체 보기" })).toHaveAttribute("href", "/#notices");
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.queryByText("전체 보기")).toBeNull();
   });
 
   it("empty list shows 새 알림이 없습니다", async () => {
@@ -114,6 +115,18 @@ describe("NotificationBell", () => {
     await waitFor(() => expect(svc.getInbox).toHaveBeenCalled());
     fireEvent.click(screen.getByRole("button", { name: "알림" }));
     expect(await screen.findByText("새 알림이 없습니다")).toBeInTheDocument();
+  });
+
+  it("polls every 10 seconds", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      render(<NotificationBell />);
+      await waitFor(() => expect(svc.getInbox).toHaveBeenCalledTimes(1));
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(svc.getInbox).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("polls as a background request (no token refresh)", async () => {
@@ -128,10 +141,10 @@ describe("NotificationBell", () => {
       render(<NotificationBell />);
       await waitFor(() => expect(svc.getInbox).toHaveBeenCalledTimes(1));
       Object.defineProperty(document, "hidden", { configurable: true, get: () => true });
-      await vi.advanceTimersByTimeAsync(61_000);
+      await vi.advanceTimersByTimeAsync(31_000);
       expect(svc.getInbox).toHaveBeenCalledTimes(1);
       Object.defineProperty(document, "hidden", { configurable: true, get: () => false });
-      window.dispatchEvent(new Event("focus")); // 마지막 조회 15초 이후 → 조회
+      window.dispatchEvent(new Event("focus")); // 마지막 조회 10초 이후 → 조회
       await waitFor(() => expect(svc.getInbox).toHaveBeenCalledTimes(2));
       window.dispatchEvent(new Event("focus")); // 바로 다시 → 건너뜀
       expect(svc.getInbox).toHaveBeenCalledTimes(2);

@@ -6,10 +6,10 @@ import { ApiKeyModal } from "./ApiKeyModal";
 import { HeaderIconButton } from "./HeaderIconButton";
 import { NoticeDetailModal } from "./NoticeDetailModal";
 
-/** 새 알림 확인 주기 (설계값 60초) — 창이 다시 활성화될 때도 확인한다 */
-const POLL_MS = 60_000;
+/** 새 알림 확인 주기 10초 — 창이 다시 활성화될 때도 확인한다 */
+const POLL_MS = 10_000;
 /** 창 활성화(focus) 조회는 마지막 조회 뒤 이 시간이 지났을 때만 */
-const FOCUS_MIN_GAP_MS = 15_000;
+const FOCUS_MIN_GAP_MS = 10_000;
 
 const BADGE: Record<InboxItemType, string> = {
   notice: "[공지]",
@@ -38,9 +38,6 @@ function itemTime(item: InboxItem): string {
   }
   return relativeTime(item.at);
 }
-
-/** 벨에서 게시판으로 — 포털 첫 화면의 공지사항 게시판 */
-const BOARD_URL = "/#notices";
 
 function itemTitle(item: InboxItem): string {
   return item.type === "update" && item.app_name ? `${item.app_name} · ${item.title}` : item.title;
@@ -237,20 +234,6 @@ export function NotificationBell() {
               ))
             )}
           </div>
-          <a
-            href={BOARD_URL}
-            style={{
-              display: "block",
-              padding: "10px 14px",
-              borderTop: `1px solid ${theme.colors.border}`,
-              textAlign: "center",
-              color: theme.colors.primary,
-              fontSize: theme.fontSize.sm,
-              textDecoration: "none",
-            }}
-          >
-            전체 보기
-          </a>
         </div>
       )}
 
