@@ -93,6 +93,31 @@ describe("NotificationBell", () => {
     expect(await screen.findByText("새 알림이 없습니다")).toBeInTheDocument();
   });
 
+  it("polls as a background request (no token refresh)", async () => {
+    render(<NotificationBell />);
+    await waitFor(() => expect(svc.getInbox).toHaveBeenCalled());
+    expect(svc.getInbox).toHaveBeenCalledWith({ background: true });
+  });
+
+  it("skips polling while the tab is hidden and debounces focus", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      render(<NotificationBell />);
+      await waitFor(() => expect(svc.getInbox).toHaveBeenCalledTimes(1));
+      Object.defineProperty(document, "hidden", { configurable: true, get: () => true });
+      await vi.advanceTimersByTimeAsync(61_000);
+      expect(svc.getInbox).toHaveBeenCalledTimes(1);
+      Object.defineProperty(document, "hidden", { configurable: true, get: () => false });
+      window.dispatchEvent(new Event("focus")); // 마지막 조회 15초 이후 → 조회
+      await waitFor(() => expect(svc.getInbox).toHaveBeenCalledTimes(2));
+      window.dispatchEvent(new Event("focus")); // 바로 다시 → 건너뜀
+      expect(svc.getInbox).toHaveBeenCalledTimes(2);
+    } finally {
+      Object.defineProperty(document, "hidden", { configurable: true, get: () => false });
+      vi.useRealTimers();
+    }
+  });
+
   it("hides dot when inbox request fails", async () => {
     vi.mocked(svc.getInbox).mockRejectedValue(new Error("network"));
     render(<NotificationBell />);

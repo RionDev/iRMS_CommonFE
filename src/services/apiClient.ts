@@ -7,6 +7,17 @@ import {
   saveTokens,
 } from "../utils/token";
 
+declare module "axios" {
+  interface AxiosRequestConfig {
+    /**
+     * 배경 요청(알림 벨 주기 조회 등) — 401 이어도 토큰 갱신·로그인 이동을 하지 않고 그대로 실패한다.
+     * 사람이 아무것도 안 하는 동안 주기 조회가 세션을 계속 연장하거나, 여러 탭이 동시에 갱신하다
+     * 모든 탭이 로그아웃되는 일을 막는다. 사용자 동작으로 부르는 요청에는 쓰지 않는다.
+     */
+    skipAuthRefresh?: boolean;
+  }
+}
+
 const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || "").trim();
 
 const apiClient = axios.create({
@@ -78,6 +89,10 @@ apiClient.interceptors.response.use(
     const originalRequest = error.config;
 
     if (!originalRequest || isAuthRequest(originalRequest.url)) {
+      return Promise.reject(error);
+    }
+
+    if (originalRequest.skipAuthRefresh && error.response?.status === 401) {
       return Promise.reject(error);
     }
 

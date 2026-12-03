@@ -8,6 +8,8 @@ import { Modal } from "./Modal";
 
 /** 새 알림 확인 주기 (설계값 60초) — 창이 다시 활성화될 때도 확인한다 */
 const POLL_MS = 60_000;
+/** 창 활성화(focus) 조회는 마지막 조회 뒤 이 시간이 지났을 때만 */
+const FOCUS_MIN_GAP_MS = 15_000;
 
 const BADGE: Record<InboxItemType, string> = {
   notice: "[공지]",
@@ -44,20 +46,29 @@ export function NotificationBell() {
   const [detail, setDetail] = useState<NoticeDetail | null>(null);
   const [keyModalOpen, setKeyModalOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const lastFetch = useRef(0);
 
+  // 배경 요청 — 401 이어도 토큰을 갱신하지 않는다 (유휴 세션을 연장하지 않음). 실패하면 점을 숨긴다
   const refresh = useCallback(() => {
-    getInbox()
+    lastFetch.current = Date.now();
+    getInbox({ background: true })
       .then(setInbox)
       .catch(() => setInbox({ unread: 0, items: [] }));
   }, []);
 
   useEffect(() => {
     refresh();
-    const timer = window.setInterval(refresh, POLL_MS);
-    window.addEventListener("focus", refresh);
+    // 보이지 않는 탭은 조회하지 않는다
+    const timer = window.setInterval(() => {
+      if (!document.hidden) refresh();
+    }, POLL_MS);
+    const onFocus = () => {
+      if (Date.now() - lastFetch.current >= FOCUS_MIN_GAP_MS) refresh();
+    };
+    window.addEventListener("focus", onFocus);
     return () => {
       window.clearInterval(timer);
-      window.removeEventListener("focus", refresh);
+      window.removeEventListener("focus", onFocus);
     };
   }, [refresh]);
 
