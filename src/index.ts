@@ -24,7 +24,7 @@ export { Modal } from "./components/Modal";
 export { NotificationBell } from "./components/NotificationBell";
 export { NoticeDetailModal } from "./components/NoticeDetailModal";
 export { HeaderIconButton } from "./components/HeaderIconButton";
-export { GuideTour, HEADER_GUIDE_STEPS, HELP_GUIDE_STEP } from "./components/GuideTour";
+export { GuideTour, HEADER_GUIDE_ID, HEADER_GUIDE_STEPS, HELP_GUIDE_STEP } from "./components/GuideTour";
 export type { GuideConfig, GuideStep } from "./components/GuideTour";
 export { Pagination } from "./components/Pagination";
 export type { PaginationProps } from "./components/Pagination";

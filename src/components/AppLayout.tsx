@@ -23,6 +23,7 @@ import { NotificationBell } from "./NotificationBell";
 import {
   GuideTour,
   HEADER_GUIDE_STEPS,
+  HEADER_GUIDE_ID,
   HELP_GUIDE_STEP,
   isGuideSeen,
   markGuideSeen,
@@ -1101,24 +1102,31 @@ export function AppLayout({
   const [collapsed, setCollapsed] = useState<boolean>(getInitialCollapsed);
   const { pathname } = useLocation();
   const activeGroup = findActiveGroup(pathname, sidebarItems);
-  const [guideOpen, setGuideOpen] = useState(false);
+  // null = 닫힘, auto = 처음 와서 자동, manual = ? 로 엶
+  const [guideOpen, setGuideOpen] = useState<null | "auto" | "manual">(null);
   const guideId = guide?.id;
   const userIdx = user?.sub;
 
   // 이 화면에 처음 왔으면 화면이 그려진 뒤 안내를 띄운다
   useEffect(() => {
     if (!guideId || userIdx == null || isGuideSeen(userIdx, guideId)) return;
-    const t = window.setTimeout(() => setGuideOpen(true), 700);
+    const t = window.setTimeout(() => setGuideOpen("auto"), 700);
     return () => window.clearTimeout(t);
   }, [guideId, userIdx]);
 
+  // 헤더 설명은 ? 로 열었거나 아직 한 번도 안 봤을 때만 붙인다 (화면마다 반복하지 않게)
+  const withHeader =
+    guideOpen === "manual" || (guideOpen === "auto" && userIdx != null && !isGuideSeen(userIdx, HEADER_GUIDE_ID));
   const guideSteps = guide
-    ? [...guide.steps, ...(guide.withHeader ? HEADER_GUIDE_STEPS : []), HELP_GUIDE_STEP]
+    ? [...guide.steps, ...(withHeader ? HEADER_GUIDE_STEPS : []), HELP_GUIDE_STEP]
     : [];
   const closeGuide = useCallback(
     (dontShowAgain: boolean) => {
-      setGuideOpen(false);
-      if (dontShowAgain && guideId && userIdx != null) markGuideSeen(userIdx, guideId);
+      setGuideOpen(null);
+      if (dontShowAgain && guideId && userIdx != null) {
+        markGuideSeen(userIdx, guideId);
+        markGuideSeen(userIdx, HEADER_GUIDE_ID);
+      }
     },
     [guideId, userIdx],
   );
@@ -1226,7 +1234,7 @@ export function AppLayout({
             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
               {guide && (
                 <span data-guide="header-help" style={{ display: "inline-flex" }}>
-                  <HeaderIconButton onClick={() => setGuideOpen(true)} tooltip="사용 안내">
+                  <HeaderIconButton onClick={() => setGuideOpen("manual")} tooltip="사용 안내">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <circle cx="12" cy="12" r="10" />
                       <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
@@ -1312,7 +1320,7 @@ export function AppLayout({
         </footer>
       </div>
       {guideOpen && guideSteps.length > 0 && (
-        <GuideTour key={guideId} steps={guideSteps} onClose={closeGuide} />
+        <GuideTour key={`${guideId}:${guideOpen}`} steps={guideSteps} onClose={closeGuide} />
       )}
     </div>
   );

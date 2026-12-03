@@ -20,11 +20,12 @@ export interface GuideConfig {
    */
   id: string;
   steps: GuideStep[];
-  /** 헤더(앱 이동·알림·내 메뉴) 설명을 뒤에 붙인다. 앱의 첫 화면에만 켠다. */
-  withHeader?: boolean;
 }
 
-/** 헤더 공통 단계 — AppLayout 이 `withHeader` 일 때 붙인다 */
+/** 헤더 설명(앱 이동·알림·내 메뉴) 본 기록 id — 어느 화면에서든 한 번 보면 자동 안내에서는 뺀다 */
+export const HEADER_GUIDE_ID = "header";
+
+/** 헤더 공통 단계 — 아직 안 본 사용자의 자동 안내와 `?` 로 연 안내에 AppLayout 이 붙인다 */
 export const HEADER_GUIDE_STEPS: GuideStep[] = [
   { target: "header-apps", title: "앱 이동", body: "어느 화면에서든 여기서 다른 앱으로 바로 갈 수 있습니다." },
   { target: "header-bell", title: "알림", body: "빨간 점은 안 읽은 알림이 있다는 뜻입니다. 공지·업데이트는 읽으면 빠지고, API 키 만료·가입 요청은 처리할 때까지 남습니다." },

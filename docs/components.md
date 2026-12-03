@@ -107,7 +107,6 @@ export const adminNavItems: SidebarItem[] = [
   appName="샘플"
   guide={{
     id: "sample/search",          // <앱>/<화면>. 본 기록 키. 내용을 크게 바꿔 다시 보여 줄 땐 "sample/search@2"
-    withHeader: true,             // 앱 첫 화면에만 — 앱 이동·알림·내 메뉴 설명을 뒤에 붙인다
     steps: [
       { target: "sidebar", title: "메뉴", body: "..." },   // AppLayout 사이드바 메뉴
       { target: "sample-search", title: "검색", body: "..." },
@@ -121,7 +120,7 @@ export const adminNavItems: SidebarItem[] = [
 - 대상은 `data-guide="<target>"` 로 단다. 공통 대상: `sidebar`, `header-apps`, `header-bell`, `header-profile`, `header-help`.
 - `TableBlock`·`SearchBar` 는 `guide="<target>"` prop 으로 단다 (감싸는 div 를 더하면 flex 높이 계산이 깨진다).
 - 화면에 없는 대상(권한으로 숨은 버튼, 데이터가 없어 안 그려진 표 등)의 단계는 건너뛴다 — 권한별로 안내를 따로 만들지 않는다.
-- 마지막에 "안내 다시 보기"(`?`) 단계가 자동으로 붙는다.
+- 헤더 설명(앱 이동·알림·내 메뉴)은 AppLayout 이 붙인다 — 자동으로 뜰 때는 사용자가 아직 어디서도 안 봤을 때만(`IRMS_GUIDE_SEEN:<idx>:header`), `?` 로 열면 항상. 마지막에 "안내 다시 보기"(`?`) 단계가 붙는다. 앱은 자기 화면 단계만 쓴다.
 - 본 기록은 브라우저 localStorage `IRMS_GUIDE_SEEN:<사용자 idx>:<id>` (다른 PC·브라우저에서는 한 번 더 뜬다). "다음부터 자동으로 띄우지 않기"를 끄고 닫으면 다음에도 뜬다.
 - 문구는 사용자 말로, 화면에서 보이는 이름 그대로 쓴다. 한 단계 두세 문장.
 - 화면에 새 기능(버튼·영역)을 넣으면 그 화면 `guide` 에 단계를 추가하고, 꼭 다시 보여 줘야 하면 `id` 판을 올린다.
