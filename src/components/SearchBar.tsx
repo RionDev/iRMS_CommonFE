@@ -6,9 +6,11 @@ interface SearchBarProps {
   onSearch: () => void;
   onReset?: () => void;
   children: ReactNode;
+  /** 사용 안내 대상 이름 (`data-guide`) */
+  guide?: string;
 }
 
-export function SearchBar({ onSearch, onReset, children }: SearchBarProps) {
+export function SearchBar({ onSearch, onReset, children, guide }: SearchBarProps) {
   const { theme } = useThemeStore();
 
   const handleSubmit = (e: FormEvent) => {
@@ -18,6 +20,7 @@ export function SearchBar({ onSearch, onReset, children }: SearchBarProps) {
 
   return (
     <div
+      data-guide={guide}
       style={{
         backgroundColor: theme.colors.surface,
         height: "72px",

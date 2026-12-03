@@ -7,6 +7,8 @@ export interface TableBlockProps {
   padding?: string;
   /** 추가 스타일 오버라이드. 기본 스타일을 덮어씀. */
   style?: CSSProperties;
+  /** 사용 안내 대상 이름 (`data-guide`) */
+  guide?: string;
 }
 
 /**
@@ -18,11 +20,12 @@ export interface TableBlockProps {
  * - forwardRef 로 `useDynamicPageSize` 에 전달할 수 있게 지원
  */
 export const TableBlock = forwardRef<HTMLDivElement, TableBlockProps>(
-  function TableBlock({ children, padding = "16px 20px", style }, ref) {
+  function TableBlock({ children, padding = "16px 20px", style, guide }, ref) {
     const { theme } = useThemeStore();
     return (
       <div
         ref={ref}
+        data-guide={guide}
         style={{
           display: "flex",
           flexDirection: "column",
