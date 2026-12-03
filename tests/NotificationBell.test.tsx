@@ -124,4 +124,34 @@ describe("NotificationBell", () => {
     await waitFor(() => expect(svc.getInbox).toHaveBeenCalled());
     expect(screen.queryByTestId("notification-dot")).toBeNull();
   });
+
+  it("a poll that started before 모두 읽음 does not bring the dot back", async () => {
+    render(<NotificationBell />);
+    await screen.findByTestId("notification-dot");
+    // 모두 읽음 직전에 1분 조회가 출발했다 (옛 상태를 들고 늦게 도착)
+    let resolveStale: (v: Inbox) => void = () => undefined;
+    vi.mocked(svc.getInbox).mockImplementationOnce(() => new Promise<Inbox>((r) => (resolveStale = r)));
+    const now = Date.now();
+    vi.spyOn(Date, "now").mockReturnValue(now + 20_000);
+    window.dispatchEvent(new Event("focus"));
+    await waitFor(() => expect(svc.getInbox).toHaveBeenCalledTimes(2));
+    vi.mocked(svc.getInbox).mockResolvedValue({ unread: 0, items: INBOX.items.map((i) => ({ ...i, read: true })) });
+    fireEvent.click(screen.getByRole("button", { name: "알림" }));
+    fireEvent.click(screen.getByText("모두 읽음"));
+    await waitFor(() => expect(svc.getInbox).toHaveBeenCalledTimes(3));
+    resolveStale(INBOX);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByTestId("notification-dot")).toBeNull();
+    vi.mocked(Date.now).mockRestore();
+  });
+
+  it("clicking a notice deleted meanwhile says so and refreshes", async () => {
+    vi.mocked(svc.getNoticeDetail).mockRejectedValue({ response: { status: 404 } });
+    render(<NotificationBell />);
+    await screen.findByTestId("notification-dot");
+    fireEvent.click(screen.getByRole("button", { name: "알림" }));
+    fireEvent.click(await screen.findByText("서버 점검 안내"));
+    expect(await screen.findByText("삭제되었거나 더 이상 볼 수 없는 글입니다.")).toBeInTheDocument();
+    await waitFor(() => expect(vi.mocked(svc.getInbox).mock.calls.length).toBeGreaterThanOrEqual(2));
+  });
 });

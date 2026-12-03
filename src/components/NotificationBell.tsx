@@ -47,13 +47,17 @@ export function NotificationBell() {
   const [keyModalOpen, setKeyModalOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const lastFetch = useRef(0);
+  // 조회 순번 — 읽음 처리나 더 새 조회가 있으면 그 전에 출발한 조회 결과는 버린다 (옛 상태로 빨간 점이 되살아나지 않게)
+  const seq = useRef(0);
+  const [missing, setMissing] = useState(false);
 
   // 배경 요청 — 401 이어도 토큰을 갱신하지 않는다 (유휴 세션을 연장하지 않음). 실패하면 점을 숨긴다
   const refresh = useCallback(() => {
     lastFetch.current = Date.now();
+    const mine = ++seq.current;
     getInbox({ background: true })
-      .then(setInbox)
-      .catch(() => setInbox({ unread: 0, items: [] }));
+      .then((next) => mine === seq.current && setInbox(next))
+      .catch(() => mine === seq.current && setInbox({ unread: 0, items: [] }));
   }, []);
 
   useEffect(() => {
@@ -82,6 +86,7 @@ export function NotificationBell() {
 
   const read = (keys: string[]) => {
     if (keys.length === 0) return;
+    seq.current += 1;
     // 화면은 바로 읽음으로 바꾸고, 서버 결과로 다시 맞춘다
     setInbox((cur) => ({
       unread: cur.items.filter((i) => !i.read && !keys.includes(i.key)).length,
@@ -94,7 +99,13 @@ export function NotificationBell() {
     read([item.key]);
     setOpen(false);
     if ((item.type === "notice" || item.type === "update") && item.notice_idx != null) {
-      getNoticeDetail(item.notice_idx).then(setDetail).catch(() => undefined);
+      getNoticeDetail(item.notice_idx)
+        .then(setDetail)
+        .catch(() => {
+          // 목록을 연 사이에 지워졌거나 대상에서 빠진 글 — 알리고 목록을 새로 받는다
+          setMissing(true);
+          refresh();
+        });
     } else if (item.type === "key") {
       setKeyModalOpen(true);
     } else if (item.type === "signup") {
@@ -224,6 +235,9 @@ export function NotificationBell() {
             <div style={{ whiteSpace: "pre-wrap", lineHeight: 1.7, color: theme.colors.text }}>{detail.body}</div>
           </div>
         )}
+      </Modal>
+      <Modal isOpen={missing} onClose={() => setMissing(false)} title="알림" maxWidth={400}>
+        <div style={{ color: theme.colors.text }}>삭제되었거나 더 이상 볼 수 없는 글입니다.</div>
       </Modal>
       <ApiKeyModal isOpen={keyModalOpen} onClose={() => setKeyModalOpen(false)} />
     </div>
