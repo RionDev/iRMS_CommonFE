@@ -5,7 +5,6 @@ import type { ApiKeyItem, ApiKeyLimits, CreateApiKeyResponse } from "../types/ap
 import {
   expiryOptionsFor,
   apiBaseUrl,
-  curlExample,
   formatDate,
   formatUsage,
   openapiDocsUrl,
@@ -205,9 +204,12 @@ export function ApiKeyModal({
               {copied === "new" ? "복사됨" : "복사"}
             </Button>
           </div>
-          <pre style={{ ...mono, ...muted, margin: "8px 0 0", whiteSpace: "pre-wrap" }}>
-            {curlExample(base, created.key)}
-          </pre>
+          <p style={{ ...muted, margin: "8px 0 0" }}>
+            Swagger 오른쪽 위 <b>Authorize</b> 에 이 키를 넣으면 문서 화면에서 바로 실행해 볼 수 있습니다.{" "}
+            <a href={openapiDocsUrl(base)} target="_blank" rel="noreferrer" style={{ color: theme.colors.primary }}>
+              Swagger 열기
+            </a>
+          </p>
           <Button
             type="button"
             variant="secondary"

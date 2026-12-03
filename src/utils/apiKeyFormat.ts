@@ -29,16 +29,6 @@ export function apiBaseUrl(): string {
   return configured || window.location.origin;
 }
 
-/** 공개 API 검색 호출 예 (JSON 본문). */
-export function curlExample(baseUrl: string, key = "<키>"): string {
-  return (
-    `curl -X POST "${baseUrl}/openapi/v1/samples/search" \\\n` +
-    `  -H "X-API-Key: ${key}" -H "Content-Type: application/json" \\\n` +
-    `  -d '{"diagname": "Trojan.Win32", "limit": 100}'`
-  );
-}
-
-/** 공개 API 사용법 문서 (Swagger). */
 export function openapiDocsUrl(baseUrl: string): string {
   return `${baseUrl}/openapi/docs`;
 }

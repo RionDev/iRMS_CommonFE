@@ -75,7 +75,12 @@ describe("ApiKeyModal", () => {
     fireEvent.change(screen.getByPlaceholderText("예: 샘플 수집 스크립트"), { target: { value: "새 키" } });
     fireEvent.click(screen.getByRole("button", { name: "만들기" }));
     await waitFor(() => expect(svc.createApiKey).toHaveBeenCalledWith({ name: "새 키", expires_in_days: 30 }));
-    expect(await screen.findByText(/openapi\/v1\/samples\/search/)).toBeInTheDocument();
+    // 만든 직후 안내는 curl 이 아니라 Swagger — Authorize 에 키를 넣어 바로 실행
+    expect(await screen.findByText(/Authorize/)).toBeInTheDocument();
+    expect(screen.queryByText(/curl/)).not.toBeInTheDocument();
+    const open = screen.getByRole("link", { name: "Swagger 열기" });
+    expect(open).toHaveAttribute("href", `${window.location.origin}/openapi/docs`);
+    expect(open).toHaveAttribute("target", "_blank");
   });
 
   it("관리자가 폐기한 키 — 상태 표시, 복사 없음, 목록에서 지우기만", async () => {

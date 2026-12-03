@@ -113,7 +113,6 @@ export {
   EXPIRY_OPTIONS,
   expiryOptionsFor,
   apiBaseUrl,
-  curlExample,
   formatDate,
   formatUsage,
   openapiDocsUrl,

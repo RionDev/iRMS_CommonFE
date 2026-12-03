@@ -132,7 +132,6 @@
 | `expiryOptionsFor` | `utils/apiKeyFormat.ts` | 역할별 만료 선택지 (`limits.unlimited_allowed` false=GUEST 면 무기한 제외) |
 | `formatUsage`     | `utils/apiKeyFormat.ts` | `"1,234 / 5,000"` (한도로 캡)                            |
 | `formatDate`      | `utils/apiKeyFormat.ts` | ISO → `YYYY-MM-DD`, null 이면 대체 문구                  |
-| `curlExample`     | `utils/apiKeyFormat.ts` | 공개 API 검색 호출 예 (curl, JSON 본문)                  |
 | `openapiDocsUrl`  | `utils/apiKeyFormat.ts` | 공개 API Swagger 주소 (`<base>/openapi/docs`)            |
 | `apiBaseUrl`      | `utils/apiKeyFormat.ts` | `VITE_API_BASE_URL` 또는 현재 origin                     |
 
