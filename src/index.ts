@@ -21,6 +21,8 @@ export type { DrawerProps } from "./components/Drawer";
 export { Input } from "./components/Input";
 export { LoginForm } from "./components/LoginForm";
 export { Modal } from "./components/Modal";
+export { NotificationBell } from "./components/NotificationBell";
+export { HeaderIconButton } from "./components/HeaderIconButton";
 export { Pagination } from "./components/Pagination";
 export type { PaginationProps } from "./components/Pagination";
 export { SearchBar } from "./components/SearchBar";
@@ -49,6 +51,8 @@ export type { UsePagedNavOptions, UsePagedNavResult } from "./hooks/usePagedNav"
 export { default as apiClient } from "./services/apiClient";
 export { login, logout, refresh } from "./services/authService";
 export { listApiKeys, createApiKey, revokeApiKey } from "./services/apiKeyService";
+export { getInbox, markRead, getNoticeDetail } from "./services/notificationService";
+export type { Inbox, InboxItem, InboxItemType, NoticeDetail } from "./types/notification";
 export { signup } from "./services/signupService";
 
 // Stores

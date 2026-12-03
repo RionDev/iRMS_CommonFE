@@ -1,0 +1,220 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { getInbox, getNoticeDetail, markRead } from "../services/notificationService";
+import { useThemeStore } from "../stores/themeStore";
+import type { Inbox, InboxItem, InboxItemType, NoticeDetail } from "../types/notification";
+import { ApiKeyModal } from "./ApiKeyModal";
+import { HeaderIconButton } from "./HeaderIconButton";
+import { Modal } from "./Modal";
+
+/** 새 알림 확인 주기 (설계값 60초) — 창이 다시 활성화될 때도 확인한다 */
+const POLL_MS = 60_000;
+
+const BADGE: Record<InboxItemType, string> = {
+  notice: "[공지]",
+  update: "[업데이트]",
+  key: "[키]",
+  signup: "[가입]",
+};
+
+/** "방금" · "N분 전" · "N시간 전" · "어제" · "N일 전" */
+function relativeTime(iso: string, now: Date = new Date()): string {
+  const diff = now.getTime() - new Date(iso).getTime();
+  const min = Math.floor(diff / 60_000);
+  if (min < 1) return "방금";
+  if (min < 60) return `${min}분 전`;
+  const hour = Math.floor(min / 60);
+  if (hour < 24) return `${hour}시간 전`;
+  const day = Math.floor(hour / 24);
+  return day === 1 ? "어제" : `${day}일 전`;
+}
+
+function itemTitle(item: InboxItem): string {
+  return item.type === "update" && item.app_name ? `${item.app_name} · ${item.title}` : item.title;
+}
+
+/**
+ * 헤더 알림 벨 — 공지·업데이트 내용·API 키 만료·가입 요청 (BE notice-service).
+ * 안 읽은 알림이 있으면 아이콘 왼쪽 위에 빨간 점. 항목을 누르면 읽음으로 기록한다
+ * (벨을 열기만 해서는 읽음이 되지 않는다). 조회 실패는 조용히 무시하고 점을 숨긴다.
+ */
+export function NotificationBell() {
+  const { theme } = useThemeStore();
+  const [inbox, setInbox] = useState<Inbox>({ unread: 0, items: [] });
+  const [open, setOpen] = useState(false);
+  const [detail, setDetail] = useState<NoticeDetail | null>(null);
+  const [keyModalOpen, setKeyModalOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  const refresh = useCallback(() => {
+    getInbox()
+      .then(setInbox)
+      .catch(() => setInbox({ unread: 0, items: [] }));
+  }, []);
+
+  useEffect(() => {
+    refresh();
+    const timer = window.setInterval(refresh, POLL_MS);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [refresh]);
+
+  useEffect(() => {
+    function handleClick(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    }
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, []);
+
+  const read = (keys: string[]) => {
+    if (keys.length === 0) return;
+    // 화면은 바로 읽음으로 바꾸고, 서버 결과로 다시 맞춘다
+    setInbox((cur) => ({
+      unread: cur.items.filter((i) => !i.read && !keys.includes(i.key)).length,
+      items: cur.items.map((i) => (keys.includes(i.key) ? { ...i, read: true } : i)),
+    }));
+    markRead(keys).then(refresh).catch(refresh);
+  };
+
+  const openItem = (item: InboxItem) => {
+    read([item.key]);
+    setOpen(false);
+    if ((item.type === "notice" || item.type === "update") && item.notice_idx != null) {
+      getNoticeDetail(item.notice_idx).then(setDetail).catch(() => undefined);
+    } else if (item.type === "key") {
+      setKeyModalOpen(true);
+    } else if (item.type === "signup") {
+      window.location.href = "/admin/approval";
+    }
+  };
+
+  return (
+    <div ref={ref} style={{ position: "relative" }}>
+      <HeaderIconButton onClick={() => setOpen((v) => !v)} tooltip="알림">
+        <span style={{ position: "relative", display: "inline-flex" }}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+            <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+          </svg>
+          {inbox.unread > 0 && (
+            <span
+              data-testid="notification-dot"
+              style={{
+                position: "absolute",
+                top: "-2px",
+                left: "-2px",
+                width: "8px",
+                height: "8px",
+                borderRadius: "50%",
+                background: theme.colors.danger,
+                border: `2px solid ${theme.colors.primary}`,
+              }}
+            />
+          )}
+        </span>
+      </HeaderIconButton>
+
+      {open && (
+        <div
+          style={{
+            position: "absolute",
+            top: "calc(100% + 6px)",
+            right: 0,
+            width: "360px",
+            maxHeight: "420px",
+            display: "flex",
+            flexDirection: "column",
+            background: theme.colors.surface,
+            color: theme.colors.text,
+            borderRadius: theme.radius.md,
+            boxShadow: "0 4px 16px rgba(0,0,0,0.15)",
+            zIndex: 1000,
+            overflow: "hidden",
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              padding: "10px 14px",
+              borderBottom: `1px solid ${theme.colors.border}`,
+              fontWeight: 600,
+            }}
+          >
+            <span>알림</span>
+            <button
+              type="button"
+              onClick={() => read(inbox.items.map((i) => i.key))}
+              disabled={inbox.unread === 0}
+              style={{
+                background: "none",
+                border: "none",
+                color: inbox.unread === 0 ? theme.colors.textMuted : theme.colors.primary,
+                cursor: inbox.unread === 0 ? "default" : "pointer",
+                fontSize: theme.fontSize.sm,
+              }}
+            >
+              모두 읽음
+            </button>
+          </div>
+          <div style={{ overflowY: "auto" }}>
+            {inbox.items.length === 0 ? (
+              <div style={{ padding: "28px 14px", textAlign: "center", color: theme.colors.textMuted, fontSize: theme.fontSize.sm }}>
+                새 알림이 없습니다
+              </div>
+            ) : (
+              inbox.items.map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => openItem(item)}
+                  style={{
+                    display: "flex",
+                    width: "100%",
+                    gap: "8px",
+                    alignItems: "baseline",
+                    padding: "10px 14px",
+                    background: "none",
+                    border: "none",
+                    borderBottom: `1px solid ${theme.colors.border}`,
+                    color: item.read ? theme.colors.textMuted : theme.colors.text,
+                    fontWeight: item.read ? 400 : 600,
+                    textAlign: "left",
+                    cursor: "pointer",
+                    fontSize: theme.fontSize.sm,
+                  }}
+                >
+                  <span style={{ width: "6px", flexShrink: 0, color: theme.colors.danger }}>{item.read ? "" : "●"}</span>
+                  <span style={{ flexShrink: 0, color: theme.colors.textMuted, fontWeight: 400 }}>{BADGE[item.type]}</span>
+                  <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {itemTitle(item)}
+                  </span>
+                  <span style={{ flexShrink: 0, color: theme.colors.textMuted, fontWeight: 400, fontSize: theme.fontSize.sm }}>
+                    {relativeTime(item.at)}
+                  </span>
+                </button>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
+      <Modal isOpen={detail !== null} onClose={() => setDetail(null)} title={detail?.title ?? ""} maxWidth={560}>
+        {detail && (
+          <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+            <div style={{ color: theme.colors.textMuted, fontSize: theme.fontSize.sm }}>
+              {detail.kind === 1 ? "업데이트" : "공지"}
+              {detail.app_name ? ` · ${detail.app_name}` : ""} · {new Date(detail.created_at).toLocaleString()}
+            </div>
+            <div style={{ whiteSpace: "pre-wrap", lineHeight: 1.7, color: theme.colors.text }}>{detail.body}</div>
+          </div>
+        )}
+      </Modal>
+      <ApiKeyModal isOpen={keyModalOpen} onClose={() => setKeyModalOpen(false)} />
+    </div>
+  );
+}

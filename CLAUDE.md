@@ -21,6 +21,8 @@
 | `Button`              | `components/Button.tsx`            | `variant?: 'primary'\|'secondary'` + 기본 button 속성                                           |
 | `ChangePasswordModal` | `components/AppLayout.tsx`         | 본인 비밀번호 변경 모달. AppLayout 내부에서 쓰이나 외부에서도 재사용 가능.                      |
 | `Input`               | `components/Input.tsx`             | `label?: string`, `error?: string` + 기본 input 속성                                            |
+| `NotificationBell`    | `components/NotificationBell.tsx`  | 헤더 알림 벨 (AppLayout 이 앱 런처 옆에 둔다). 공지·업데이트·키 만료·가입 요청, 안 읽음이면 왼쪽 위 빨간 점. BE notice-service `/api/notice/me*` |
+| `HeaderIconButton`    | `components/HeaderIconButton.tsx`  | 헤더(primary 배경) 아이콘 버튼 + 툴팁 (`tooltip` 이 aria-label)                                  |
 | `Modal`               | `components/Modal.tsx`             | `isOpen`, `onClose`, `title`, `children`, `maxWidth?`(기본 480)                                 |
 | `ApiKeyModal`         | `components/ApiKeyModal.tsx`       | 내 API 키 목록·생성(전문 1회 표시)·무효화 모달. 프로필 메뉴 "API 키 관리" 가 연다.            |
 | `Pagination`          | `components/Pagination.tsx`        | 이전/다음 + 페이지 번호 네비게이션. 고정 높이 48px. `total=0` 일 때도 placeholder 로 공간 유지. |
@@ -58,6 +60,9 @@
 | `listApiKeys`         | `services/apiKeyService.ts` | `GET /api/auth/api-keys`                        |
 | `createApiKey`        | `services/apiKeyService.ts` | `POST /api/auth/api-keys`                       |
 | `revokeApiKey`        | `services/apiKeyService.ts` | `DELETE /api/auth/api-keys/{idx}`               |
+| `getInbox`            | `services/notificationService.ts` | `GET /api/notice/me` — 내 알림 (최근 30일)   |
+| `markRead`            | `services/notificationService.ts` | `POST /api/notice/me/read`                     |
+| `getNoticeDetail`     | `services/notificationService.ts` | `GET /api/notice/me/notices/{idx}`             |
 | `signup`              | `services/signupService.ts` | `POST /api/user/register`                       |
 
 ### Stores

@@ -1,0 +1,102 @@
+// @vitest-environment jsdom
+import "@testing-library/jest-dom/vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+// 공통 themeStore 가 import 시점에 matchMedia 를 부른다 — jsdom 에는 없다
+if (!window.matchMedia) {
+  window.matchMedia = ((q: string) => ({
+    matches: false, media: q, onchange: null,
+    addListener: () => undefined, removeListener: () => undefined,
+    addEventListener: () => undefined, removeEventListener: () => undefined, dispatchEvent: () => false,
+  })) as unknown as typeof window.matchMedia;
+}
+
+vi.mock("../src/services/notificationService", () => ({
+  getInbox: vi.fn(),
+  markRead: vi.fn(),
+  getNoticeDetail: vi.fn(),
+}));
+vi.mock("../src/components/ApiKeyModal", () => ({ ApiKeyModal: () => null }));
+
+import { NotificationBell } from "../src/components/NotificationBell";
+import * as svc from "../src/services/notificationService";
+import type { Inbox } from "../src/types/notification";
+
+const at = "2026-12-03T10:00:00";
+const INBOX: Inbox = {
+  unread: 2,
+  items: [
+    { key: "notice:5", type: "notice", title: "서버 점검 안내", at, read: false, notice_idx: 5, app_name: null, count: null },
+    { key: "key-expiring:9", type: "key", title: '"batch" 3일 뒤 만료', at, read: false, notice_idx: null, app_name: null, count: null },
+    { key: "notice:4", type: "update", title: "통계 메뉴 추가", at, read: true, notice_idx: 4, app_name: "샘플", count: null },
+  ],
+};
+
+beforeEach(() => {
+  vi.mocked(svc.getInbox).mockResolvedValue(INBOX);
+  vi.mocked(svc.markRead).mockResolvedValue(1);
+  vi.mocked(svc.getNoticeDetail).mockResolvedValue({
+    idx: 5, kind: 2, title: "서버 점검 안내", body: "12/5 02시\n점검합니다", app_name: null, created_at: at,
+  });
+});
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
+describe("NotificationBell", () => {
+  it("shows dot only when unread > 0", async () => {
+    render(<NotificationBell />);
+    expect(await screen.findByTestId("notification-dot")).toBeInTheDocument();
+    cleanup();
+    vi.mocked(svc.getInbox).mockResolvedValue({ unread: 0, items: [] });
+    render(<NotificationBell />);
+    await waitFor(() => expect(svc.getInbox).toHaveBeenCalled());
+    expect(screen.queryByTestId("notification-dot")).toBeNull();
+  });
+
+  it("clicking notice marks read and opens modal", async () => {
+    render(<NotificationBell />);
+    await screen.findByTestId("notification-dot");
+    fireEvent.click(screen.getByRole("button", { name: "알림" }));
+    fireEvent.click(await screen.findByText("서버 점검 안내"));
+    await waitFor(() => expect(svc.markRead).toHaveBeenCalledWith(["notice:5"]));
+    expect(svc.getNoticeDetail).toHaveBeenCalledWith(5);
+    expect(await screen.findByText(/점검합니다/)).toBeInTheDocument();
+  });
+
+  it("update item shows app name and type badge", async () => {
+    render(<NotificationBell />);
+    await screen.findByTestId("notification-dot");
+    fireEvent.click(screen.getByRole("button", { name: "알림" }));
+    expect(await screen.findByText("샘플 · 통계 메뉴 추가")).toBeInTheDocument();
+    expect(screen.getByText("[업데이트]")).toBeInTheDocument();
+    expect(screen.getByText("[키]")).toBeInTheDocument();
+  });
+
+  it("mark all sends every visible key", async () => {
+    render(<NotificationBell />);
+    await screen.findByTestId("notification-dot");
+    fireEvent.click(screen.getByRole("button", { name: "알림" }));
+    fireEvent.click(await screen.findByText("모두 읽음"));
+    await waitFor(() =>
+      expect(svc.markRead).toHaveBeenCalledWith(["notice:5", "key-expiring:9", "notice:4"]),
+    );
+  });
+
+  it("empty list shows 새 알림이 없습니다", async () => {
+    vi.mocked(svc.getInbox).mockResolvedValue({ unread: 0, items: [] });
+    render(<NotificationBell />);
+    await waitFor(() => expect(svc.getInbox).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("button", { name: "알림" }));
+    expect(await screen.findByText("새 알림이 없습니다")).toBeInTheDocument();
+  });
+
+  it("hides dot when inbox request fails", async () => {
+    vi.mocked(svc.getInbox).mockRejectedValue(new Error("network"));
+    render(<NotificationBell />);
+    await waitFor(() => expect(svc.getInbox).toHaveBeenCalled());
+    expect(screen.queryByTestId("notification-dot")).toBeNull();
+  });
+});
