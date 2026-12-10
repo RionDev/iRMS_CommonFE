@@ -1,3 +1,4 @@
+import { CA_GUIDE_URL } from "../components/AppLayout";
 import axios from "axios";
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
@@ -118,6 +119,17 @@ export function LoginPage({
               회원가입
             </a>
           </span>
+        </div>
+        <div style={{ textAlign: "center", marginTop: "8px" }}>
+          {/* 처음 접속해 '안전하지 않음' 경고가 뜨는 사람용 — 로그인 없이 열린다 */}
+          <a
+            href={CA_GUIDE_URL}
+            target="_blank"
+            rel="noopener"
+            style={{ fontSize: theme.fontSize.sm, color: theme.colors.textMuted, textDecoration: "underline" }}
+          >
+            보안 경고가 뜨나요? 인증서 설치 안내
+          </a>
         </div>
       </div>
       <Modal

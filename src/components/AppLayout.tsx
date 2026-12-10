@@ -422,6 +422,16 @@ const logoutIcon = (
   </svg>
 );
 
+/** 사내 CA 인증서 받기 · 설치 안내 (portal public/ca/) */
+export const CA_GUIDE_URL = "/ca/";
+
+const certIcon = (
+  <svg {...PROFILE_MENU_ICON_PROPS}>
+    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+    <polyline points="9 12 11 14 15 10" />
+  </svg>
+);
+
 const apiKeyIcon = (
   <svg {...PROFILE_MENU_ICON_PROPS}>
     <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4" />
@@ -729,6 +739,15 @@ function ProfileMenu({
               onClick={() => {
                 setOpen(false);
                 setKeyModalOpen(true);
+              }}
+            />
+            <ProfileMenuButton
+              icon={certIcon}
+              label="인증서 설치"
+              onClick={() => {
+                setOpen(false);
+                // 사내 CA 인증서 받기 · OS별 설치 안내 — 포털 빌드의 정적 페이지 /ca/ (로그인 없이 열림)
+                window.open(CA_GUIDE_URL, "_blank", "noopener");
               }}
             />
             <ProfileMenuButton
