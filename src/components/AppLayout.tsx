@@ -30,6 +30,7 @@ import {
   type GuideConfig,
 } from "./GuideTour";
 import { ApiKeyModal } from "./ApiKeyModal";
+import { CertGuideModal } from "./CertGuideModal";
 
 export interface SidebarLeaf {
   label: string;
@@ -422,9 +423,6 @@ const logoutIcon = (
   </svg>
 );
 
-/** 사내 CA 인증서 받기 · 설치 안내 (portal public/ca/) */
-export const CA_GUIDE_URL = "/ca/index.html";
-
 const certIcon = (
   <svg {...PROFILE_MENU_ICON_PROPS}>
     <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
@@ -630,6 +628,7 @@ function ProfileMenu({
   const [open, setOpen] = useState(false);
   const [pwModalOpen, setPwModalOpen] = useState(false);
   const [keyModalOpen, setKeyModalOpen] = useState(false);
+  const [certModalOpen, setCertModalOpen] = useState(false);
   const [hover, setHover] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -746,8 +745,7 @@ function ProfileMenu({
               label="인증서 설치"
               onClick={() => {
                 setOpen(false);
-                // 사내 CA 인증서 받기 · OS별 설치 안내 — 포털 빌드의 정적 페이지 /ca/index.html (로그인 없이 열림)
-                window.open(CA_GUIDE_URL, "_blank", "noopener");
+                setCertModalOpen(true);
               }}
             />
             <ProfileMenuButton
@@ -765,6 +763,10 @@ function ProfileMenu({
       <ApiKeyModal
         isOpen={keyModalOpen}
         onClose={() => setKeyModalOpen(false)}
+      />
+      <CertGuideModal
+        isOpen={certModalOpen}
+        onClose={() => setCertModalOpen(false)}
       />
     </div>
   );

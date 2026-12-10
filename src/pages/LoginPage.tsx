@@ -1,4 +1,4 @@
-import { CA_GUIDE_URL } from "../components/AppLayout";
+import { CertGuideModal } from "../components/CertGuideModal";
 import axios from "axios";
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
@@ -21,6 +21,7 @@ export function LoginPage({
   type AuthState = ReturnType<typeof useAuthStore.getState>;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [certOpen, setCertOpen] = useState(false);
   const [pendingMessage, setPendingMessage] = useState<string | null>(null);
   const authLogin = useAuthStore((s: AuthState) => s.login);
   const isAuthenticated = useAuthStore((s: AuthState) => s.isAuthenticated);
@@ -121,17 +122,26 @@ export function LoginPage({
           </span>
         </div>
         <div style={{ textAlign: "center", marginTop: "8px" }}>
-          {/* 처음 접속해 '안전하지 않음' 경고가 뜨는 사람용 — 로그인 없이 열린다 */}
-          <a
-            href={CA_GUIDE_URL}
-            target="_blank"
-            rel="noopener"
-            style={{ fontSize: theme.fontSize.sm, color: theme.colors.textMuted, textDecoration: "underline" }}
+          {/* 처음 접속해 '안전하지 않음' 경고가 뜨는 사람용 — 로그인 없이 연다 */}
+          <button
+            type="button"
+            onClick={() => setCertOpen(true)}
+            style={{
+              background: "none",
+              border: "none",
+              padding: 0,
+              cursor: "pointer",
+              fontFamily: "inherit",
+              fontSize: theme.fontSize.sm,
+              color: theme.colors.textMuted,
+              textDecoration: "underline",
+            }}
           >
             보안 경고가 뜨나요? 인증서 설치 안내
-          </a>
+          </button>
         </div>
       </div>
+      <CertGuideModal isOpen={certOpen} onClose={() => setCertOpen(false)} />
       <Modal
         isOpen={pendingMessage !== null}
         onClose={() => setPendingMessage(null)}

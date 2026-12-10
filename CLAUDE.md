@@ -26,6 +26,7 @@
 | `HeaderIconButton`    | `components/HeaderIconButton.tsx`  | 헤더(primary 배경) 아이콘 버튼 + 툴팁 (`tooltip` 이 aria-label)                                  |
 | `Modal`               | `components/Modal.tsx`             | `isOpen`, `onClose`, `title`, `children`, `maxWidth?`(기본 480)                                 |
 | `ApiKeyModal`         | `components/ApiKeyModal.tsx`       | 내 API 키 목록·생성(전문 1회 표시)·무효화 모달. 프로필 메뉴 "API 키 관리" 가 연다.            |
+| `CertGuideModal`      | `components/CertGuideModal.tsx`    | 사내 CA 인증서 받기 · 지문 · OS별(Windows/macOS/Linux) 설치 안내 모달. 프로필 메뉴 "인증서 설치" · 로그인 화면 링크가 연다(로그인 없이). 파일은 포털 정적 `/ca/irms-ca.crt` (`CA_CERT_URL`) |
 | `Pagination`          | `components/Pagination.tsx`        | 이전/다음 + 페이지 번호 네비게이션. 고정 높이 48px. `total=0` 일 때도 placeholder 로 공간 유지. |
 | `SearchBar`           | `components/SearchBar.tsx`         | 검색 블록(카드+form+검색/초기화 버튼). 고정 높이 72px. `onSearch`, `onReset?`                   |
 | `SearchSelect`        | `components/SearchSelect.tsx`      | 검색 블록용 compact `<select>` 스타일 래퍼                                                      |

@@ -7,6 +7,7 @@ export { AppCenterMessage } from "./components/AppCenterMessage";
 export type { AppCenterMessageProps } from "./components/AppCenterMessage";
 export { AppLayout, ChangePasswordModal } from "./components/AppLayout";
 export { ApiKeyModal } from "./components/ApiKeyModal";
+export { CertGuideModal, CA_CERT_URL } from "./components/CertGuideModal";
 export type { SidebarItem } from "./components/AppLayout";
 export {
   BaseTable,
