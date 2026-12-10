@@ -423,7 +423,7 @@ const logoutIcon = (
 );
 
 /** 사내 CA 인증서 받기 · 설치 안내 (portal public/ca/) */
-export const CA_GUIDE_URL = "/ca/";
+export const CA_GUIDE_URL = "/ca/index.html";
 
 const certIcon = (
   <svg {...PROFILE_MENU_ICON_PROPS}>
@@ -746,7 +746,7 @@ function ProfileMenu({
               label="인증서 설치"
               onClick={() => {
                 setOpen(false);
-                // 사내 CA 인증서 받기 · OS별 설치 안내 — 포털 빌드의 정적 페이지 /ca/ (로그인 없이 열림)
+                // 사내 CA 인증서 받기 · OS별 설치 안내 — 포털 빌드의 정적 페이지 /ca/index.html (로그인 없이 열림)
                 window.open(CA_GUIDE_URL, "_blank", "noopener");
               }}
             />
