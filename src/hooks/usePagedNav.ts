@@ -72,17 +72,23 @@ export function usePagedNav<T>({
   const nextCursorRef = useRef<string | null>(null);
   const snapshotIdxRef = useRef<number | undefined>(undefined);
   const inFlightRef = useRef(false);
+  // 요청 세대 번호. 요청을 시작할 때마다 올리고, 응답은 자기 번호가 최신일 때만 반영한다.
+  const seqRef = useRef(0);
   const fetcherRef = useRef(fetcher);
   fetcherRef.current = fetcher;
 
   const fetchPage = useCallback(
-    async (cursor: string | undefined, newPage: number) => {
-      if (inFlightRef.current) return;
+    async (cursor: string | undefined, newPage: number, force = false) => {
+      // 이동(next/prev/refresh)은 진행 중이면 무시(연타 방지), reset 은 force 로 항상 새로 요청한다.
+      if (inFlightRef.current && !force) return;
+      // 세대 규칙: 나중에 시작한 요청이 이긴다. 앞선 요청의 성공·실패 결과는 도착해도 버린다.
+      const mySeq = ++seqRef.current;
       inFlightRef.current = true;
       setLoading(true);
       setError(null);
       try {
         const res = await fetcherRef.current(cursor, snapshotIdxRef.current, size);
+        if (mySeq !== seqRef.current) return;
         setItems(res.items);
         setTotal(res.total);
         setTotalCapped(res.total_capped === true);
@@ -91,12 +97,15 @@ export function usePagedNav<T>({
         snapshotIdxRef.current = res.snapshot_idx;
         setPage(newPage);
       } catch (e) {
+        if (mySeq !== seqRef.current) return;
         if (!axios.isAxiosError(e) || !e.response) {
           setError(e instanceof Error ? e.message : "알 수 없는 오류");
         }
       } finally {
-        setLoading(false);
-        inFlightRef.current = false;
+        if (mySeq === seqRef.current) {
+          setLoading(false);
+          inFlightRef.current = false;
+        }
       }
     },
     [size],
@@ -110,11 +119,11 @@ export function usePagedNav<T>({
     setTotal(0);
     setHasNext(false);
     setError(null);
-    void fetchPage(undefined, 1);
+    void fetchPage(undefined, 1, true);
   }, [fetchPage]);
 
   const next = useCallback(async () => {
-    if (!hasNext || nextCursorRef.current === null) return;
+    if (inFlightRef.current || !hasNext || nextCursorRef.current === null) return;
     const cursor = nextCursorRef.current;
     historyRef.current.push(cursor);
     await fetchPage(cursor, historyRef.current.length);
@@ -126,7 +135,7 @@ export function usePagedNav<T>({
   }, [fetchPage]);
 
   const prev = useCallback(async () => {
-    if (historyRef.current.length <= 1) return;
+    if (inFlightRef.current || historyRef.current.length <= 1) return;
     historyRef.current.pop();
     const cursor = historyRef.current[historyRef.current.length - 1];
     await fetchPage(cursor, historyRef.current.length);

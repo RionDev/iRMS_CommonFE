@@ -128,6 +128,7 @@ const {
 내부 동작:
 
 - cursor 히스토리 스택을 FE가 직접 관리 (BE는 prev_cursor 제공 안 함)
+- 조건(deps) 변경 시 진행 중이던 요청의 결과는 버리고 새 조건으로 다시 받는다. `next`/`prev`/`refresh` 는 요청이 진행 중이면 무시한다
 - `next()`는 응답의 `next_cursor`를 스택에 push
 - `prev()`는 스택에서 pop 후 이전 cursor로 재요청
 - `snapshot_idx`는 첫 응답에서 받은 값을 세션 내내 유지
