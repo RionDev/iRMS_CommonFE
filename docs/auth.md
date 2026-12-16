@@ -143,11 +143,12 @@ function Toolbar() {
 
 ### Role 상수
 
-BE 와 합의된 규약: 전 구간 **대문자 영어 string** (`"ADMIN" | "LEAD" | "MEMBER" | "GUEST"`) 으로 주고받는다. FE 는 숫자↔문자열 변환을 하지 않는다.
+BE 와 합의된 규약: 전 구간 **대문자 영어 string** (`"SYSTEM" | "ADMIN" | "LEAD" | "MEMBER" | "GUEST"`) 으로 주고받는다. FE 는 숫자↔문자열 변환을 하지 않는다. 위계는 SYSTEM(0) > ADMIN(1) > LEAD(2) > MEMBER(3) > GUEST(4) — 번호가 작을수록 높다.
 
 ```ts
 import { Role, ROLE_LABEL, type RoleType } from "@common/types/constants";
 
+Role.SYSTEM; // "SYSTEM" — 시스템 관리자 (DB 에서만 부여, 웹 선택지에 없음)
 Role.ADMIN; // "ADMIN"
 Role.LEAD; // "LEAD"
 Role.MEMBER; // "MEMBER"
@@ -155,12 +156,15 @@ Role.GUEST; // "GUEST"
 
 // 사용자에게 보여줄 한국어 라벨
 ROLE_LABEL["ADMIN"]; // "관리자"
+ROLE_LABEL["SYSTEM"]; // "시스템 관리자"
 
 // 타입
 const role: RoleType = Role.ADMIN;
 ```
 
-폼 `<option>` 생성은 `ROLE_OPTIONS` / `SIGNUP_ROLE_OPTIONS` 를 사용한다.
+폼 `<option>` 생성은 `ROLE_OPTIONS` / `SIGNUP_ROLE_OPTIONS` 를 사용한다. 두 목록에 SYSTEM 은 없다 — 시스템 관리자(로그인 ID `admin` 한 계정)는 DB 에서만 만들고, 웹에서는 가입 · 승인 · 수정 · 삭제 · 역할 변경 모두 BE 가 403 으로 막는다. 계정 목록에는 "시스템 관리자" 배지로 보이고 상세는 보기만 한다.
+
+"Admin 이면" 판정은 `Role.ADMIN` 직접 비교 대신 `isAdmin(role)`(ADMIN 또는 SYSTEM)을 쓴다. 기능별 노출은 그대로 `useFeatures` 로 한다 — 예: 관리자 앱 API 관리의 키별 무제한 스위치는 `can("openapi_unlimited")`(시스템 관리자만), 사용 로그 탭은 `can("openapi_usage")`(Admin 이상).
 
 ## AuthPayload 타입
 
@@ -171,7 +175,7 @@ interface AuthPayload {
   sub: number; // 유저 idx
   id: string; // 로그인 ID
   name: string; // 이름
-  role: RoleType; // 대문자 영어 문자열 ("ADMIN" | "LEAD" | "MEMBER" | "GUEST")
+  role: RoleType; // 대문자 영어 문자열 ("SYSTEM" | "ADMIN" | "LEAD" | "MEMBER" | "GUEST")
   team: number | null; // Team idx (Guest 는 null)
   exp: number; // 만료 시각 (Unix timestamp, 초 단위)
 }
@@ -183,3 +187,4 @@ interface AuthPayload {
 - 어떤 공개 API 를 누가 쓸 수 있는지·검색 최대 건수는 관리자 앱 "API 관리" 가 정한다. 관리자가 키를 폐기할 수도 있다.
 - FE 는 키를 저장하거나 요청에 붙이지 않는다. 키는 외부 스크립트가 `X-API-Key` 헤더로 쓴다.
 - 한도·최대 개수는 `GET /api/auth/api-keys` 의 `limits` 로 받아 표시한다.
+- 키별 "무제한"(분당 · 하루 한도를 안 셈)은 시스템 관리자만 관리자 앱 API 관리에서 켜고 끈다. 호출 기록은 관리자 앱 "사용 로그" 탭(호출마다 한 줄 90일 + 일별 합계)에서 본다. 일반 사용자 화면(API 키 창)은 바뀌지 않는다.
