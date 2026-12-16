@@ -1,7 +1,7 @@
 /**
  * 역할(Role) 상수 / 타입 / 라벨
  *
- * BE 와 규약: 전 구간 대문자 영어 string ("ADMIN"|"LEAD"|"MEMBER"|"GUEST") 로
+ * BE 와 규약: 전 구간 대문자 영어 string ("SYSTEM"|"ADMIN"|"LEAD"|"MEMBER"|"GUEST") 로
  * 주고받는다. FE 는 숫자↔문자열 변환을 하지 않는다. 사람에게 보여줄 때만
  * ROLE_LABEL 로 한국어 라벨을 조회한다.
  *
@@ -9,6 +9,8 @@
  */
 
 export const Role = {
+  /** 시스템 관리자 — DB 에서만 부여, 웹에서 고르거나 바꿀 수 없다 */
+  SYSTEM: "SYSTEM",
   ADMIN: "ADMIN",
   LEAD: "LEAD",
   MEMBER: "MEMBER",
@@ -17,8 +19,14 @@ export const Role = {
 
 export type RoleType = (typeof Role)[keyof typeof Role];
 
+/** Admin 이상(ADMIN 또는 SYSTEM) 여부. `role === Role.ADMIN` 직접 비교 대신 쓴다. */
+export function isAdmin(role: string | null | undefined): boolean {
+  return role === Role.ADMIN || role === Role.SYSTEM;
+}
+
 /** 역할 code → 한국어 표시 라벨 */
 export const ROLE_LABEL: Record<RoleType, string> = {
+  SYSTEM: "시스템 관리자",
   ADMIN: "관리자",
   LEAD: "리드",
   MEMBER: "멤버",

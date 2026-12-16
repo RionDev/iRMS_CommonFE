@@ -19,7 +19,7 @@ export interface User {
 /**
  * v_users 뷰 기반 사용자 정보.
  * BE 가 roles/teams/statuses 테이블과 JOIN 한 결과이므로 role/team/status 모두 이름 문자열이다.
- * role 은 대문자 영어 (ADMIN/LEAD/MEMBER/GUEST).
+ * role 은 대문자 영어 (SYSTEM/ADMIN/LEAD/MEMBER/GUEST).
  */
 export interface VUser {
   idx: number;

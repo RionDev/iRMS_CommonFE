@@ -85,6 +85,7 @@ export type {
   CreateApiKeyResponse,
 } from "./types/apiKey";
 export {
+  isAdmin,
   Role,
   ROLE_LABEL,
   ROLE_OPTIONS,
