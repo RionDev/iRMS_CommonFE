@@ -164,7 +164,7 @@ const role: RoleType = Role.ADMIN;
 
 폼 `<option>` 생성은 `ROLE_OPTIONS` / `SIGNUP_ROLE_OPTIONS` 를 사용한다. 두 목록에 SYSTEM 은 없다 — 시스템 관리자(로그인 ID `admin` 한 계정)는 DB 에서만 만들고, 웹에서는 가입 · 승인 · 수정 · 삭제 · 역할 변경 모두 BE 가 403 으로 막는다. 계정 목록에는 "시스템 관리자" 배지로 보이고 상세는 보기만 한다.
 
-"Admin 이면" 판정은 `Role.ADMIN` 직접 비교 대신 `isAdmin(role)`(ADMIN 또는 SYSTEM)을 쓴다. 기능별 노출은 그대로 `useFeatures` 로 한다 — 예: 관리자 앱 API 관리의 키별 무제한 스위치는 `can("openapi_unlimited")`(시스템 관리자만), 사용 로그 탭은 `can("openapi_usage")`(Admin 이상).
+"Admin 이면" 판정은 `Role.ADMIN` 직접 비교 대신 `isAdmin(role)`(ADMIN 또는 SYSTEM)을 쓴다. 기능별 노출은 그대로 `useFeatures` 로 한다 — 예: API 키 창(`ApiKeyModal`)의 "무제한" 체크는 `useFeatures("/admin").can("openapi_unlimited")`(시스템 관리자만), 사용 로그 탭은 `can("openapi_usage")`(Admin 이상).
 
 ## AuthPayload 타입
 
@@ -187,4 +187,4 @@ interface AuthPayload {
 - 어떤 공개 API 를 누가 쓸 수 있는지·검색 최대 건수는 관리자 앱 "API 관리" 가 정한다. 관리자가 키를 폐기할 수도 있다.
 - FE 는 키를 저장하거나 요청에 붙이지 않는다. 키는 외부 스크립트가 `X-API-Key` 헤더로 쓴다.
 - 한도·최대 개수는 `GET /api/auth/api-keys` 의 `limits` 로 받아 표시한다.
-- 키별 "무제한"(분당 · 하루 한도를 안 셈)은 시스템 관리자만 관리자 앱 API 관리에서 켜고 끈다. 호출 기록은 관리자 앱 "사용 로그" 탭(호출마다 한 줄 90일 + 일별 합계)에서 본다. 일반 사용자 화면(API 키 창)은 바뀌지 않는다.
+- 키별 "무제한"(분당 · 하루 한도를 안 셈)은 **키를 만들 때만** 정한다 — API 키 창의 "무제한" 체크는 기능 `/admin` `openapi_unlimited`(시스템 관리자)가 있을 때만 보이고, BE(auth-service)도 아니면 403. 만든 뒤에는 바꿀 수 없다(그만 쓰려면 무효화 · 폐기). 관리자 앱 API 관리 키 탭은 "한도" 칸에 무제한을 표시만 한다. 호출 기록은 관리자 앱 "사용 로그" 탭(호출마다 한 줄 90일 + 일별 합계)에서 본다. 다른 사용자의 API 키 창은 바뀌지 않는다.

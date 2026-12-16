@@ -254,6 +254,7 @@ const [isOpen, setIsOpen] = useState(false);
 - 키 전문은 생성 직후 한 번만 보여준다. 전문이 떠 있는 동안은 배경 클릭으로 닫히지 않으며, "확인했습니다" 를 눌러야 사라진다.
 - 무효화는 버튼 2단계(무효화 → 정말 무효화). 브라우저 `confirm()` 을 쓰지 않는다.
 - 활성 키가 `limits.max_active` 개면 생성 폼을 비활성화한다.
+- "무제한" 체크(분당 · 하루 한도를 안 셈)는 `useFeatures("/admin").can("openapi_unlimited")`(시스템 관리자)일 때만 보인다. 체크하면 `POST` 에 `unlimited: true`. 만든 뒤에는 바꿀 수 없다. 목록의 무제한 키는 이름 옆 "무제한" 칩, 오늘 사용량은 한도 없이 숫자만.
 
 ---
 

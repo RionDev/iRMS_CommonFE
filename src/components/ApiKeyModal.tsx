@@ -1,5 +1,6 @@
 import { type CSSProperties, type FormEvent, Fragment, useCallback, useEffect, useState } from "react";
 import { createApiKey, listApiKeys, revealApiKey, revokeApiKey } from "../services/apiKeyService";
+import { useFeatures } from "../hooks/useFeatures";
 import { useThemeStore } from "../stores/themeStore";
 import type { ApiKeyItem, ApiKeyLimits, CreateApiKeyResponse } from "../types/apiKey";
 import {
@@ -20,6 +21,8 @@ import { Modal } from "./Modal";
  * 키 원문은 BE 가 암호화해 보관하므로 목록의 "복사" 로 언제든 다시 복사할 수 있다 (이 기능 이전에 만든 키 제외).
  * 모달은 언제든 ESC·바깥 클릭·✕ 로 닫힌다.
  * 한도·최대 개수는 BE 응답(limits)으로 표시하고 하드코딩하지 않는다.
+ * 무제한 키는 만들 때만 정한다 — 체크는 관리자 앱 기능 openapi_unlimited(시스템 관리자)가 있을 때만 보인다.
+ * 만든 뒤에는 바꿀 수 없다(그만 쓰려면 무효화). 실제 차단은 BE(auth-service)가 한다.
  */
 export function ApiKeyModal({
   isOpen,
@@ -40,6 +43,7 @@ export function ApiKeyModal({
   // 생성 폼
   const [name, setName] = useState("");
   const [expiryIdx, setExpiryIdx] = useState(0);
+  const [unlimited, setUnlimited] = useState(false);
   const [creating, setCreating] = useState(false);
 
   // 무효화 확인 — 그 줄 아래에 설명과 [무효화] [취소] 를 펼친다 (브라우저 confirm 을 쓰지 않는다)
@@ -64,6 +68,7 @@ export function ApiKeyModal({
       setCreated(null);
       setCopied(null);
       setConfirmIdx(null);
+      setUnlimited(false);
       void load();
     }
   }, [isOpen, load]);
@@ -76,17 +81,21 @@ export function ApiKeyModal({
       const res = await createApiKey({
         name: name.trim(),
         expires_in_days: expiryOptions[expiryIdx].days,
+        ...(unlimited ? { unlimited: true } : {}),
       });
       setCreated(res);
       setCopied(null);
       setName("");
+      setUnlimited(false);
       await load();
     } catch (err: unknown) {
       const status = (err as { response?: { status?: number } }).response?.status;
       setError(
         status === 409
           ? `활성 키는 최대 ${limits?.max_active ?? 5}개입니다. 쓰지 않는 키를 먼저 무효화하세요.`
-          : "키를 만들지 못했습니다.",
+          : status === 403 && unlimited
+            ? "무제한 키는 시스템 관리자만 만들 수 있습니다."
+            : "키를 만들지 못했습니다.",
       );
       await load();
     } finally {
@@ -150,6 +159,17 @@ export function ApiKeyModal({
     whiteSpace: "nowrap",
   };
   const mono: CSSProperties = { fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace" };
+  const chip: CSSProperties = {
+    display: "inline-block",
+    marginLeft: "6px",
+    padding: "1px 8px",
+    borderRadius: "999px",
+    fontSize: theme.fontSize.sm,
+    lineHeight: 1.6,
+    color: theme.colors.primary,
+    // 토큰 hex 에 알파(약 12%)를 붙여 옅은 배경 (라이트 · 다크 공통)
+    backgroundColor: `${theme.colors.primary}1f`,
+  };
 
   return (
     <Modal isOpen={isOpen} onClose={handleClose} title="API 키 관리" maxWidth={760}>
@@ -247,7 +267,10 @@ export function ApiKeyModal({
               keys.map((k) => (
                 <Fragment key={k.idx}>
                 <tr>
-                  <td style={cell}>{k.name}</td>
+                  <td style={cell}>
+                    {k.name}
+                    {k.unlimited && <span style={chip}>무제한</span>}
+                  </td>
                   <td style={{ ...cell, ...mono }}>{k.key_prefix}…</td>
                   <td style={cell}>
                     {k.revoked_by_admin ? (
@@ -256,7 +279,13 @@ export function ApiKeyModal({
                       formatDate(k.expires_at, "무기한")
                     )}
                   </td>
-                  <td style={cell}>{limits ? formatUsage(k.usage_today, limits.per_day) : k.usage_today}</td>
+                  <td style={cell}>
+                    {k.unlimited
+                      ? k.usage_today.toLocaleString("ko-KR")
+                      : limits
+                        ? formatUsage(k.usage_today, limits.per_day)
+                        : k.usage_today}
+                  </td>
                   <td style={cell}>{formatDate(k.last_used_at)}</td>
                   <td style={{ ...cell, textAlign: "right" }}>
                     <div style={{ display: "inline-flex", gap: "6px" }}>
@@ -358,6 +387,7 @@ export function ApiKeyModal({
             ))}
           </select>
         </div>
+        <UnlimitedCheck checked={unlimited} onChange={setUnlimited} disabled={atMax} />
         <Button type="submit" disabled={atMax || creating || !name.trim()} style={{ marginBottom: "12px" }}>
           만들기
         </Button>
@@ -371,5 +401,73 @@ export function ApiKeyModal({
         <p style={{ color: theme.colors.danger, margin: "8px 0 0", fontSize: theme.fontSize.base }}>{error}</p>
       )}
     </Modal>
+  );
+}
+
+const UNLIMITED_HELP =
+  "분당 · 하루 한도를 세지 않습니다. 만든 뒤에는 바꿀 수 없습니다(그만 쓰려면 폐기). 호출은 사용 로그에 그대로 남습니다.";
+
+/**
+ * 새 키 "무제한" 체크 — 관리자 앱 기능 openapi_unlimited(시스템 관리자)가 있을 때만 보인다 (역할로 직접 분기하지 않는다).
+ * 모달이 열렸을 때만 그려지므로 기능 목록(/admin)도 그때 한 번 불러온다.
+ */
+function UnlimitedCheck({
+  checked,
+  onChange,
+  disabled,
+}: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  disabled: boolean;
+}) {
+  const { theme } = useThemeStore();
+  const { can } = useFeatures("/admin");
+  if (!can("openapi_unlimited")) return null;
+  return (
+    <div
+      style={{
+        flexBasis: "100%",
+        marginBottom: "12px",
+        padding: "10px 12px",
+        border: `1px solid ${theme.colors.primary}66`,
+        background: `${theme.colors.primary}14`,
+        borderRadius: theme.radius.sm,
+      }}
+    >
+      <label
+        style={{
+          display: "flex",
+          gap: "8px",
+          alignItems: "center",
+          fontWeight: 600,
+          color: theme.colors.text,
+          fontSize: theme.fontSize.base,
+          cursor: disabled ? "default" : "pointer",
+        }}
+      >
+        <input
+          type="checkbox"
+          checked={checked}
+          disabled={disabled}
+          onChange={(e) => onChange(e.target.checked)}
+        />
+        무제한
+        <span
+          style={{
+            fontSize: theme.fontSize.sm,
+            fontWeight: 600,
+            padding: "1px 8px",
+            borderRadius: "4px",
+            color: theme.colors.warning,
+            backgroundColor: `${theme.colors.warning}1f`,
+          }}
+        >
+          시스템 관리자만
+        </span>
+      </label>
+      <p style={{ margin: "4px 0 0 24px", fontSize: theme.fontSize.sm, color: theme.colors.textMuted, lineHeight: 1.5 }}>
+        {UNLIMITED_HELP}
+      </p>
+    </div>
   );
 }

@@ -5,13 +5,15 @@ export interface ApiKeyItem {
   key_prefix: string;
   expires_at: string | null;
   last_used_at: string | null;
-  /** KST 오늘 호출 수 */
+  /** KST 오늘 호출 수 (무제한 키는 사용 로그 일별 합계) */
   usage_today: number;
   created_at: string;
   /** 원문이 보관돼 있어 다시 복사할 수 있는지 (이 기능 이전에 만든 키는 false) */
   copyable: boolean;
   /** 관리자가 폐기한 키 — 호출 불가, 주인은 목록에서 지우기만 할 수 있다 */
   revoked_by_admin: boolean;
+  /** 무제한 키 — 분당 · 하루 한도를 세지 않는다. 만들 때만 정하고 바꿀 수 없다 */
+  unlimited: boolean;
 }
 
 /** 현재 한도 (요청자 역할 기준, BE 환경변수 값). 하드코딩하지 말고 이 값을 표시한다. */
@@ -34,6 +36,8 @@ export interface CreateApiKeyRequest {
   name: string;
   /** 1~365. 생략/null 이면 무기한 */
   expires_in_days?: number | null;
+  /** 무제한 키 — 시스템 관리자(/admin 기능 openapi_unlimited)만. 아니면 BE 403 */
+  unlimited?: boolean;
 }
 
 /** 전문(key)은 이 응답에서만 받을 수 있다. */
@@ -43,4 +47,5 @@ export interface CreateApiKeyResponse {
   key: string;
   key_prefix: string;
   expires_at: string | null;
+  unlimited: boolean;
 }

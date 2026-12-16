@@ -20,11 +20,12 @@ vi.mock("../src/services/apiKeyService", () => ({
 
 import { ApiKeyModal } from "../src/components/ApiKeyModal";
 import * as svc from "../src/services/apiKeyService";
+import { useFeaturesStore } from "../src/stores/featuresStore";
 import type { ApiKeyItem, ApiKeyListResponse } from "../src/types/apiKey";
 
 const base: ApiKeyItem = {
   idx: 1, name: "수집기", key_prefix: "irms_abcdefg", expires_at: null, last_used_at: null,
-  usage_today: 3, created_at: "2026-12-01T10:00:00", copyable: true, revoked_by_admin: false,
+  usage_today: 3, created_at: "2026-12-01T10:00:00", copyable: true, revoked_by_admin: false, unlimited: false,
 };
 
 function list(over: Partial<ApiKeyListResponse["limits"]> = {}, keys: ApiKeyItem[] = [base]): ApiKeyListResponse {
@@ -37,12 +38,13 @@ function list(over: Partial<ApiKeyListResponse["limits"]> = {}, keys: ApiKeyItem
 beforeEach(() => {
   vi.mocked(svc.listApiKeys).mockResolvedValue(list());
   vi.mocked(svc.createApiKey).mockResolvedValue({
-    idx: 2, name: "새 키", key: "irms_NEWKEY", key_prefix: "irms_NEWKEY", expires_at: null,
+    idx: 2, name: "새 키", key: "irms_NEWKEY", key_prefix: "irms_NEWKEY", expires_at: null, unlimited: false,
   });
   vi.mocked(svc.revokeApiKey).mockResolvedValue(undefined as never);
 });
 afterEach(() => {
   cleanup();
+  useFeaturesStore.setState({ byPath: {} });
   vi.clearAllMocks();
 });
 
@@ -101,5 +103,68 @@ describe("ApiKeyModal", () => {
     render(<ApiKeyModal isOpen onClose={() => undefined} />);
     await screen.findByText("막힘0");
     expect(screen.getByPlaceholderText("예: 샘플 수집 스크립트")).not.toBeDisabled();
+  });
+
+  describe("무제한 — 만들 때만 (시스템 관리자)", () => {
+    const allowUnlimited = () =>
+      useFeaturesStore.setState({ byPath: { "/admin": { keys: ["openapi_manage", "openapi_unlimited"], loaded: true } } });
+
+    it("기능 openapi_unlimited 가 없으면 체크가 안 보인다 (다른 관리자 포함)", async () => {
+      useFeaturesStore.setState({ byPath: { "/admin": { keys: ["openapi_manage", "openapi_usage"], loaded: true } } });
+      render(<ApiKeyModal isOpen onClose={() => undefined} />);
+      await screen.findByText("수집기");
+      expect(screen.queryByRole("checkbox", { name: /무제한/ })).not.toBeInTheDocument();
+      expect(screen.queryByText(/만든 뒤에는 바꿀 수 없습니다/)).not.toBeInTheDocument();
+    });
+
+    it("기능이 있으면 체크와 안내가 보이고, 체크하면 unlimited 로 만든다", async () => {
+      allowUnlimited();
+      vi.mocked(svc.createApiKey).mockResolvedValue({
+        idx: 3, name: "photon-tool", key: "irms_UNL", key_prefix: "irms_UNL", expires_at: null, unlimited: true,
+      });
+      render(<ApiKeyModal isOpen onClose={() => undefined} />);
+      await screen.findByText("수집기");
+      const box = screen.getByRole("checkbox", { name: /무제한/ });
+      expect(box).not.toBeChecked();
+      expect(
+        screen.getByText(
+          "분당 · 하루 한도를 세지 않습니다. 만든 뒤에는 바꿀 수 없습니다(그만 쓰려면 폐기). 호출은 사용 로그에 그대로 남습니다.",
+        ),
+      ).toBeInTheDocument();
+      fireEvent.click(box);
+      fireEvent.change(screen.getByPlaceholderText("예: 샘플 수집 스크립트"), { target: { value: "photon-tool" } });
+      fireEvent.click(screen.getByRole("button", { name: "만들기" }));
+      await waitFor(() =>
+        expect(svc.createApiKey).toHaveBeenCalledWith({ name: "photon-tool", expires_in_days: 30, unlimited: true }),
+      );
+      // 만든 뒤 체크는 풀린다
+      await waitFor(() => expect(screen.getByRole("checkbox", { name: /무제한/ })).not.toBeChecked());
+    });
+
+    it("체크하지 않으면 unlimited 를 보내지 않는다", async () => {
+      allowUnlimited();
+      render(<ApiKeyModal isOpen onClose={() => undefined} />);
+      await screen.findByText("수집기");
+      fireEvent.change(screen.getByPlaceholderText("예: 샘플 수집 스크립트"), { target: { value: "보통" } });
+      fireEvent.click(screen.getByRole("button", { name: "만들기" }));
+      await waitFor(() => expect(svc.createApiKey).toHaveBeenCalledWith({ name: "보통", expires_in_days: 30 }));
+    });
+
+    it("무제한 키는 이름 옆 칩, 오늘 사용량은 한도 없이 숫자만", async () => {
+      vi.mocked(svc.listApiKeys).mockResolvedValue(
+        list({}, [
+          { ...base, idx: 1, name: "photon-tool 확인", unlimited: true, usage_today: 12345 },
+          { ...base, idx: 2, name: "샘플 수집", usage_today: 12 },
+        ]),
+      );
+      render(<ApiKeyModal isOpen onClose={() => undefined} />);
+      const row = (await screen.findByText("photon-tool 확인")).closest("tr")!;
+      expect(row).toHaveTextContent("무제한");
+      expect(row).toHaveTextContent("12,345");
+      expect(row).not.toHaveTextContent("/ 5,000");
+      const plain = screen.getByText("샘플 수집").closest("tr")!;
+      expect(plain).not.toHaveTextContent("무제한");
+      expect(plain).toHaveTextContent("12 / 5,000");
+    });
   });
 });
