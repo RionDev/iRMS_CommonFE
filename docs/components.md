@@ -218,6 +218,8 @@ import { Input } from "@common";
 | ------- | --------------------- | ------ | --------------------------------------------- |
 | `label` | `string`              | —      | 입력 필드 위 라벨                             |
 | `error` | `string`              | —      | 에러 메시지 (빨간색 테두리 + 메시지 표시)     |
+| `invalid` | `boolean`           | —      | 문구 없이 테두리만 빨갛게 (오류 문구를 다른 곳에 보일 때) |
+| `hint`  | `string`              | —      | 칸 아래 회색 안내 한 줄 (`error` 가 있으면 숨김) |
 | 기타    | `InputHTMLAttributes` | —      | `type`, `value`, `onChange`, `placeholder` 등 |
 
 ---
@@ -242,6 +244,8 @@ const [isOpen, setIsOpen] = useState(false);
 | `isOpen`   | `boolean`    | `false`이면 렌더링하지 않음 |
 | `onClose`  | `() => void` | 배경 클릭 시 호출           |
 | `title`    | `string`     | 모달 상단 제목              |
+| `icon`     | `ReactNode`  | 제목 앞 아이콘 (색은 넘기는 쪽이 정함). 예: 승인 대기 시계, 가입 신청 완료 ✓ |
+| `staticBackdrop` | `boolean` | `true` 면 바깥 클릭으로 안 닫힘 |
 | `children` | `ReactNode`  | 모달 본문                   |
 | `maxWidth` | `number \| string` | 본문 최대 너비. 기본 `480` (px) |
 
@@ -311,6 +315,8 @@ import { lightTheme, darkTheme, theme } from "@common";
 ## 7. LoginForm / SignupForm
 
 각각 `LoginPage`, `SignupPage` 내부에서 사용하는 폼 컴포넌트. 직접 사용할 일은 거의 없다.
+
+두 화면은 `AuthShell`(내부 전용) 틀을 쓴다 — 왼쪽 앱 메뉴와 같은 남색 판(iRMS · ISARC Resource Management System · 소개 한 줄 · 앱 아이콘과 이름 9개), 오른쪽 입력. 화면 너비 960px 아래에서는 왼쪽 판을 숨긴다. 오류는 입력 위 빨간 상자(`AuthError`), 회원가입 역할은 두 칸 단추(멤버 · 게스트), 게스트면 소속 팀이 꺼진다. 소개 문구는 이름 풀이와 앱 이름만 쓰고 특정 팀 · 대상으로 좁히지 않는다. 앱이 늘면 `AuthShell.tsx` 의 `AUTH_APPS` 에 더한다.
 
 ```tsx
 import { LoginForm } from "@common";

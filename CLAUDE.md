@@ -8,7 +8,7 @@
 
 | export       | 파일                   | 역할                                                        |
 | ------------ | ---------------------- | ----------------------------------------------------------- |
-| `LoginPage`  | `pages/LoginPage.tsx`  | 로그인 폼 렌더링, 인증 처리, 로그인 후 원래 경로로 redirect |
+| `LoginPage`  | `pages/LoginPage.tsx`  | 로그인 화면(왼쪽 남색 판 + 입력), 인증 처리, 로그인 후 원래 경로로 redirect |
 | `SignupPage` | `pages/SignupPage.tsx` | 회원가입 폼 렌더링, 가입 처리                               |
 
 ### Components
@@ -28,11 +28,11 @@
 | `TagRow`              | `components/TagRow.tsx`            | 표 카드 안 태그 거르기 띠 (한 줄 + N개 더 · 태그 풀기) |
 | `GlobalStyle`         | `styles/GlobalStyle.tsx`           | 전역 CSS(글꼴 · 포커스 고리 · 올림). AppLayout · 로그인 화면이 그린다 |
 | `ChangePasswordModal` | `components/AppLayout.tsx`         | 본인 비밀번호 변경 모달. AppLayout 내부에서 쓰이나 외부에서도 재사용 가능.                      |
-| `Input`               | `components/Input.tsx`             | `label?: string`, `error?: string` + 기본 input 속성                                            |
+| `Input`               | `components/Input.tsx`             | `label?`, `error?`, `invalid?`(테두리만 빨강), `hint?`(아래 회색 한 줄) + 기본 input 속성       |
 | `NotificationBell`    | `components/NotificationBell.tsx`  | 헤더 알림 벨 (AppLayout 이 앱 런처 옆에 둔다). 공지·업데이트·키 만료·가입 요청, 안 읽음이면 오른쪽 위 빨간 점. BE notice-service `/api/notice/me*` |
 | `GuideTour`           | `components/GuideTour.tsx`         | 화면 사용 안내(단계별 강조). 보통 직접 안 쓰고 `AppLayout` `guide` prop 으로 준다. `HEADER_GUIDE_STEPS`·`HELP_GUIDE_STEP`, 타입 `GuideConfig`·`GuideStep`. `docs/components.md` 1.3 |
 | `HeaderIconButton`    | `components/HeaderIconButton.tsx`  | 머리 띠(흰 바탕) 아이콘 버튼 36px (`tooltip` 이 title · aria-label, `expanded?`, `dot?`) |
-| `Modal`               | `components/Modal.tsx`             | `isOpen`, `onClose`, `title`, `children`, `maxWidth?`(기본 480)                                 |
+| `Modal`               | `components/Modal.tsx`             | `isOpen`, `onClose`, `title`, `icon?`(제목 앞), `children`, `maxWidth?`(기본 480), `staticBackdrop?` |
 | `ApiKeyModal`         | `components/ApiKeyModal.tsx`       | 내 API 키 목록·생성(전문 1회 표시)·무효화 모달. 프로필 메뉴 "API 키 관리" 가 연다.            |
 | `CertGuideModal`      | `components/CertGuideModal.tsx`    | 사내 CA 인증서 받기 · 지문 · OS별(Windows/macOS/Linux) 설치 안내 모달. 프로필 메뉴 "인증서 설치" · 로그인 화면 링크가 연다(로그인 없이). 파일은 포털 정적 `/ca/irms-ca.crt` (`CA_CERT_URL`) |
 | `Pagination`          | `components/Pagination.tsx`        | 쪽 넘김 줄 48px — 왼쪽 총 건수(`summary?`), 가운데 `‹ 3 / 25 ›`, 오른쪽 `extra?`. `total=0` 이어도 자리 유지 |
