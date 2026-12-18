@@ -1,6 +1,6 @@
 import type { FormEvent } from "react";
 import { useState } from "react";
-import { useThemeStore } from "../stores/themeStore";
+import { AuthError } from "./AuthShell";
 import { Button } from "./Button";
 import { Input } from "./Input";
 
@@ -10,12 +10,7 @@ interface LoginFormProps {
   error?: string | null;
 }
 
-export function LoginForm({
-  onSubmit,
-  loading = false,
-  error,
-}: LoginFormProps) {
-  const { theme } = useThemeStore();
+export function LoginForm({ onSubmit, loading = false, error }: LoginFormProps) {
   const [id, setId] = useState("");
   const [password, setPassword] = useState("");
 
@@ -26,16 +21,18 @@ export function LoginForm({
 
   return (
     <form onSubmit={handleSubmit}>
+      {error && <AuthError>{error}</AuthError>}
       <Input
         label="아이디"
         type="text"
         value={id}
         onChange={(e) => setId(e.target.value)}
-        placeholder="이메일을 입력하세요"
+        placeholder="이메일"
         autoComplete="username"
         autoCapitalize="none"
         autoCorrect="off"
         spellCheck={false}
+        invalid={!!error}
         required
       />
       <Input
@@ -43,23 +40,13 @@ export function LoginForm({
         type="password"
         value={password}
         onChange={(e) => setPassword(e.target.value)}
-        placeholder="비밀번호를 입력하세요"
+        placeholder="비밀번호"
         autoComplete="current-password"
+        invalid={!!error}
         required
       />
-      {error && (
-        <p
-          style={{
-            color: theme.colors.danger,
-            fontSize: theme.fontSize.base,
-            margin: "0 0 12px 0",
-          }}
-        >
-          {error}
-        </p>
-      )}
-      <Button type="submit" disabled={loading} style={{ width: "100%" }}>
-        {loading ? "로그인 중..." : "로그인"}
+      <Button type="submit" busy={loading} busyLabel="로그인하는 중…" style={{ width: "100%", height: 36, marginTop: 4 }}>
+        로그인
       </Button>
     </form>
   );

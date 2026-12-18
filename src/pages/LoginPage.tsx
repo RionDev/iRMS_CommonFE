@@ -1,23 +1,22 @@
-import { CertGuideModal } from "../components/CertGuideModal";
 import axios from "axios";
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
+import { AuthLinks, AuthShell } from "../components/AuthShell";
+import { Button } from "../components/Button";
+import { CertGuideModal } from "../components/CertGuideModal";
+import { Icon } from "../components/Icon";
 import { LoginForm } from "../components/LoginForm";
 import { Modal } from "../components/Modal";
 import { login } from "../services/authService";
 import { useAuthStore } from "../stores/authStore";
 import { useThemeStore } from "../stores/themeStore";
-import { GlobalStyle } from "../styles/GlobalStyle";
 
 interface LoginPageProps {
   signupUrl?: string;
   defaultRedirect?: string;
 }
 
-export function LoginPage({
-  signupUrl = "/signup",
-  defaultRedirect = "/",
-}: LoginPageProps) {
+export function LoginPage({ signupUrl = "/signup", defaultRedirect = "/" }: LoginPageProps) {
   const { theme } = useThemeStore();
   type AuthState = ReturnType<typeof useAuthStore.getState>;
   const [loading, setLoading] = useState(false);
@@ -37,13 +36,17 @@ export function LoginPage({
     }
   }, [from, isAuthenticated]);
 
+  useEffect(() => {
+    document.title = "로그인 · iRMS";
+  }, []);
+
   const handleSubmit = async (id: string, password: string) => {
     setLoading(true);
     setError(null);
     try {
       const normalizedId = id
         .trim()
-        .replace(/[\u200B-\u200D\uFEFF]/g, "")
+        .replace(/[​-‍﻿]/g, "")
         .replace(/\s+/g, "");
       const res = await login({ id: normalizedId, password });
       authLogin({
@@ -76,83 +79,46 @@ export function LoginPage({
   };
 
   return (
-    <>
-      <GlobalStyle />
-    <div
-      style={{
-        minHeight: "100vh",
-        display: "flex",
-        justifyContent: "center",
-        alignItems: "center",
-        backgroundColor: theme.colors.pageBackground,
-        color: theme.colors.text,
-        fontFamily: theme.fontFamily,
-      }}
-    >
-      <div
-        style={{
-          backgroundColor: theme.colors.surface,
-          padding: "32px",
-          borderRadius: theme.radius.md,
-          boxShadow: theme.shadow.card,
-          width: "100%",
-          maxWidth: "360px",
-        }}
-      >
-        <h1
-          style={{
-            textAlign: "center",
-            marginBottom: "24px",
-            fontSize: theme.fontSize.xxl,
-          }}
-        >
-          iRMS 로그인
-        </h1>
-        <LoginForm onSubmit={handleSubmit} loading={loading} error={error} />
-        <div style={{ textAlign: "center", marginTop: "16px" }}>
-          <span style={{ fontSize: theme.fontSize.base, color: theme.colors.textMuted }}>
-            계정이 없으신가요?{" "}
-            <a
-              href={signupUrl}
-              style={{
-                color: theme.colors.primary,
-                textDecoration: "none",
-                fontWeight: 500,
-              }}
-            >
+    <AuthShell title="로그인" lead="아이디와 비밀번호를 입력하세요." width={360}>
+      <LoginForm onSubmit={handleSubmit} loading={loading} error={error} />
+      <AuthLinks
+        main={
+          <>
+            계정이 없으면{" "}
+            <a href={signupUrl} className="irms-auth-link">
               회원가입
             </a>
-          </span>
-        </div>
-        <div style={{ textAlign: "center", marginTop: "8px" }}>
-          {/* 처음 접속해 '안전하지 않음' 경고가 뜨는 사람용 — 로그인 없이 연다 */}
-          <button
-            type="button"
-            onClick={() => setCertOpen(true)}
-            style={{
-              background: "none",
-              border: "none",
-              padding: 0,
-              cursor: "pointer",
-              fontFamily: "inherit",
-              fontSize: theme.fontSize.sm,
-              color: theme.colors.textMuted,
-              textDecoration: "underline",
-            }}
-          >
-            보안 경고가 뜨나요? 인증서 설치 안내
-          </button>
-        </div>
-      </div>
+          </>
+        }
+        sub={
+          <>
+            {/* 처음 접속해 '안전하지 않음' 경고가 뜨는 사람용 — 로그인 없이 연다 */}
+            브라우저에 보안 경고가 뜨면{" "}
+            <button type="button" className="irms-auth-sub" onClick={() => setCertOpen(true)}>
+              인증서 설치 안내
+            </button>
+          </>
+        }
+      />
       <CertGuideModal isOpen={certOpen} onClose={() => setCertOpen(false)} />
       <Modal
         isOpen={pendingMessage !== null}
         onClose={() => setPendingMessage(null)}
         title="승인 대기"
+        icon={
+          <span style={{ color: theme.colors.primarySoftText, display: "inline-flex" }}>
+            <Icon name="clock" size={18} />
+          </span>
+        }
+        maxWidth={400}
       >
-        <p style={{ margin: 0, color: theme.colors.text }}>{pendingMessage}</p>
+        <p style={{ margin: 0, color: theme.colors.textSecondary }}>{pendingMessage}</p>
+        <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 24 }}>
+          <Button type="button" onClick={() => setPendingMessage(null)}>
+            확인
+          </Button>
+        </div>
       </Modal>
-    </div>
-    </>
+    </AuthShell>
   );
 }

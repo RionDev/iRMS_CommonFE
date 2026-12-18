@@ -9,6 +9,7 @@ import {
   type RoleType,
   type TeamType,
 } from "../types/constants";
+import { AuthError } from "./AuthShell";
 import { Button } from "./Button";
 import { Input } from "./Input";
 
@@ -25,12 +26,9 @@ interface SignupFormProps {
   error?: string | null;
 }
 
-export function SignupForm({
-  onSubmit,
-  loading = false,
-  error,
-}: SignupFormProps) {
+export function SignupForm({ onSubmit, loading = false, error }: SignupFormProps) {
   const { theme } = useThemeStore();
+  const c = theme.colors;
   const [id, setId] = useState("");
   const [idError, setIdError] = useState<string | null>(null);
   const [name, setName] = useState("");
@@ -38,18 +36,17 @@ export function SignupForm({
   const [passwordConfirm, setPasswordConfirm] = useState("");
   const [role, setRole] = useState<RoleType>(Role.MEMBER);
   const [team, setTeam] = useState<TeamType | null>(Team.ENGINE);
+  const guest = role === Role.GUEST;
 
   const isValidEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     const normalizedId = id.trim();
-
     if (!isValidEmail(normalizedId)) {
       setIdError("이메일 주소 형식이 올바르지 않습니다.");
       return;
     }
-
     setIdError(null);
     onSubmit({
       id: normalizedId,
@@ -57,32 +54,27 @@ export function SignupForm({
       password,
       password_confirm: passwordConfirm,
       role,
-      team: role === Role.GUEST ? null : team,
+      team: guest ? null : team,
     });
   };
 
   const handleRoleChange = (value: RoleType) => {
     setRole(value);
-    if (value === Role.GUEST) {
-      setTeam(null);
-    } else if (team === null) {
-      setTeam(Team.ENGINE);
-    }
+    if (value === Role.GUEST) setTeam(null);
+    else if (team === null) setTeam(Team.ENGINE);
   };
 
-  const selectStyle = {
-    width: "100%",
-    padding: "8px",
-    border: `1px solid ${theme.colors.border}`,
-    borderRadius: theme.radius.sm,
-    fontSize: theme.fontSize.base,
-    fontFamily: theme.fontFamily,
-    boxSizing: "border-box" as const,
-    backgroundColor: theme.colors.surface,
-  };
+  const labelStyle = {
+    display: "block",
+    marginBottom: "4px",
+    fontSize: theme.fontSize.sm,
+    fontWeight: 600,
+    color: c.textSecondary,
+  } as const;
 
   return (
     <form onSubmit={handleSubmit}>
+      {error && <AuthError>{error}</AuthError>}
       <Input
         label="아이디 (이메일)"
         type="email"
@@ -91,11 +83,12 @@ export function SignupForm({
           setId(e.target.value);
           if (idError) setIdError(null);
         }}
-        placeholder="이메일을 입력하세요"
+        placeholder="이메일"
         autoComplete="username"
         autoCapitalize="none"
         autoCorrect="off"
         spellCheck={false}
+        error={idError ?? undefined}
         required
       />
       <Input
@@ -103,92 +96,100 @@ export function SignupForm({
         type="text"
         value={name}
         onChange={(e) => setName(e.target.value)}
-        placeholder="이름을 입력하세요"
+        placeholder="이름"
         autoComplete="name"
         required
       />
-      <div style={{ marginBottom: "12px" }}>
-        <label
-          style={{
-            display: "block",
-            marginBottom: "4px",
-            fontSize: theme.fontSize.base,
-            color: theme.colors.text,
-          }}
-        >
-          역할
-        </label>
-        <select
-          value={role}
-          onChange={(e) => handleRoleChange(e.target.value as RoleType)}
-          style={selectStyle}
-        >
-          {SIGNUP_ROLE_OPTIONS.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {opt.label}
-            </option>
-          ))}
-        </select>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
+        <Input
+          label="비밀번호"
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="비밀번호"
+          autoComplete="new-password"
+          required
+        />
+        <Input
+          label="비밀번호 확인"
+          type="password"
+          value={passwordConfirm}
+          onChange={(e) => setPasswordConfirm(e.target.value)}
+          placeholder="한 번 더"
+          autoComplete="new-password"
+          required
+        />
       </div>
-      <Input
-        label="비밀번호"
-        type="password"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-        placeholder="비밀번호를 입력하세요"
-        autoComplete="new-password"
-        required
-      />
-      <Input
-        label="비밀번호 확인"
-        type="password"
-        value={passwordConfirm}
-        onChange={(e) => setPasswordConfirm(e.target.value)}
-        placeholder="비밀번호를 다시 입력하세요"
-        autoComplete="new-password"
-        required
-      />
       <div style={{ marginBottom: "12px" }}>
-        <label
-          style={{
-            display: "block",
-            marginBottom: "4px",
-            fontSize: theme.fontSize.base,
-            color: theme.colors.text,
-          }}
-        >
+        <span id="signup-role-label" style={labelStyle}>
+          역할
+        </span>
+        <div role="group" aria-labelledby="signup-role-label" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+          {SIGNUP_ROLE_OPTIONS.map((opt) => {
+            const on = role === opt.value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                aria-pressed={on}
+                onClick={() => handleRoleChange(opt.value)}
+                className={on ? undefined : "irms-btn-secondary"}
+                style={{
+                  height: "36px",
+                  padding: "0 12px",
+                  textAlign: "left",
+                  borderRadius: theme.radius.md,
+                  border: `1px solid ${on ? c.primarySoftBorder : c.border}`,
+                  background: on ? c.primarySoft : c.surface,
+                  color: on ? c.primarySoftText : c.text,
+                  fontSize: theme.fontSize.base,
+                  fontWeight: 600,
+                  cursor: "pointer",
+                }}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <div style={{ marginBottom: "12px" }}>
+        <label htmlFor="signup-team" style={labelStyle}>
           소속 팀
         </label>
         <select
+          id="signup-team"
           value={team ?? ""}
           onChange={(e) => setTeam(e.target.value as TeamType)}
-          disabled={role === Role.GUEST}
+          disabled={guest}
           style={{
-            ...selectStyle,
-            opacity: role === Role.GUEST ? 0.6 : 1,
+            width: "100%",
+            height: "36px",
+            padding: "0 8px",
+            border: `1px solid ${c.borderStrong}`,
+            borderRadius: theme.radius.md,
+            fontSize: theme.fontSize.base,
+            boxSizing: "border-box",
+            background: guest ? c.tableHead : c.surface,
+            color: guest ? c.textMuted : c.text,
+            cursor: guest ? "not-allowed" : undefined,
           }}
         >
-          {role === Role.GUEST && <option value="">선택 안 함</option>}
+          {guest && <option value="">선택 안 함</option>}
           {TEAM_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>
               {opt.label}
             </option>
           ))}
         </select>
+        {guest && (
+          <span style={{ display: "block", marginTop: "4px", fontSize: theme.fontSize.sm, color: c.textMuted }}>
+            게스트는 팀을 고르지 않습니다.
+          </span>
+        )}
       </div>
-      {(idError ?? error) && (
-        <p
-          style={{
-            color: theme.colors.danger,
-            fontSize: theme.fontSize.base,
-            margin: "0 0 12px 0",
-          }}
-        >
-          {idError ?? error}
-        </p>
-      )}
-      <Button type="submit" disabled={loading} style={{ width: "100%" }}>
-        {loading ? "가입 중..." : "회원가입"}
+      <Button type="submit" busy={loading} busyLabel="신청하는 중…" style={{ width: "100%", height: 36, marginTop: 4 }}>
+        가입 신청
       </Button>
     </form>
   );

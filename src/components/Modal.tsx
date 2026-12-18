@@ -6,6 +6,8 @@ interface ModalProps {
   isOpen: boolean;
   onClose: () => void;
   title: string;
+  /** 제목 앞 아이콘 (상태 색은 넘기는 쪽이 정한다) */
+  icon?: ReactNode;
   children: ReactNode;
   /** 본문 최대 너비. 기본 480px */
   maxWidth?: number | string;
@@ -17,6 +19,7 @@ export function Modal({
   isOpen,
   onClose,
   title,
+  icon,
   children,
   maxWidth = 480,
   staticBackdrop = false,
@@ -75,7 +78,7 @@ export function Modal({
         onClick={(e) => e.stopPropagation()}
       >
         <div style={{ display: "flex", alignItems: "flex-start", gap: "12px", margin: "0 0 16px 0" }}>
-          <h2 style={{ margin: 0, flex: 1, fontSize: theme.fontSize.xl, fontWeight: 600, lineHeight: 1.4, color: theme.colors.text }}>{title}</h2>
+          <h2 style={{ margin: 0, flex: 1, fontSize: theme.fontSize.xl, fontWeight: 600, lineHeight: 1.4, color: theme.colors.text, display: "flex", alignItems: "center", gap: "8px" }}>{icon}{title}</h2>
           <button
             type="button"
             onClick={onClose}

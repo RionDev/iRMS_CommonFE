@@ -4,9 +4,13 @@ import { useThemeStore } from "../stores/themeStore";
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
   error?: string;
+  /** 문구 없이 테두리만 빨갛게 (오류 문구를 다른 곳에 보일 때) */
+  invalid?: boolean;
+  /** 칸 아래 회색 안내 한 줄 */
+  hint?: string;
 }
 
-export function Input({ label, error, style, ...props }: InputProps) {
+export function Input({ label, error, invalid, hint, style, ...props }: InputProps) {
   const { theme } = useThemeStore();
   const disabled = props.disabled;
   return (
@@ -29,7 +33,7 @@ export function Input({ label, error, style, ...props }: InputProps) {
           width: "100%",
           height: "36px",
           padding: "0 12px",
-          border: `1px solid ${error ? theme.colors.danger : theme.colors.borderStrong}`,
+          border: `1px solid ${error || invalid ? theme.colors.danger : theme.colors.borderStrong}`,
           borderRadius: theme.radius.md,
           fontSize: theme.fontSize.base,
           fontFamily: theme.fontFamily,
@@ -41,8 +45,12 @@ export function Input({ label, error, style, ...props }: InputProps) {
           cursor: disabled ? "not-allowed" : undefined,
           ...style,
         }}
+        aria-invalid={error || invalid ? true : undefined}
         {...props}
       />
+      {hint && !error && (
+        <span style={{ display: "block", marginTop: "4px", color: theme.colors.textMuted, fontSize: theme.fontSize.sm }}>{hint}</span>
+      )}
       {error && (
         <span role="alert" style={{ color: theme.colors.danger, fontSize: theme.fontSize.sm }}>
           {error}

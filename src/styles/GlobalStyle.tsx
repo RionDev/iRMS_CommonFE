@@ -25,6 +25,11 @@ export function GlobalStyle() {
       .irms-row:hover .irms-title-link,.irms-row[aria-selected=true] .irms-title-link{color:${c.primarySoftText};text-decoration:underline}
       .irms-title-link{color:inherit;text-decoration:none}
       .irms-menu-item:hover{background:${c.surfaceMuted}}
+      .irms-auth-link{color:${c.primarySoftText};text-decoration:none;font-weight:600}
+      .irms-auth-link:hover{text-decoration:underline}
+      .irms-auth-sub{background:none;border:0;padding:0;cursor:pointer;font-size:inherit;color:${c.textSecondary};text-decoration:underline}
+      .irms-auth-app{background:rgba(255,255,255,.04)}
+      @media (max-width:959px){.irms-auth-side{display:none!important}}
       .irms-spin{animation:irms-spin .9s linear infinite}
       @keyframes irms-spin{to{transform:rotate(360deg)}}
       @media (prefers-reduced-motion:reduce){.irms-spin{animation:none}*{transition:none!important}}
