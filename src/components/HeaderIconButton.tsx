@@ -1,61 +1,51 @@
-import { type ReactNode, useState } from "react";
+import { forwardRef, type ReactNode } from "react";
 import { useThemeStore } from "../stores/themeStore";
 
-/** 헤더(primary 배경) 아이콘 버튼 — 앱 런처·알림 벨 등. hover 시 아래에 툴팁 */
-export function HeaderIconButton({
-  onClick,
-  tooltip,
-  children,
-}: {
-  onClick: () => void;
-  tooltip: string;
-  children: ReactNode;
-}) {
+/** 머리 띠 오른쪽 아이콘 버튼 (사용 안내 · 앱 목록 · 알림 · 화면 밝기). 이름은 title 툴팁 + aria-label. */
+export const HeaderIconButton = forwardRef<
+  HTMLButtonElement,
+  { onClick: () => void; tooltip: string; children: ReactNode; expanded?: boolean; dot?: boolean }
+>(function HeaderIconButton({ onClick, tooltip, children, expanded, dot }, ref) {
   const { theme } = useThemeStore();
-  const [hover, setHover] = useState(false);
-
   return (
-    <div
-      style={{ position: "relative", display: "inline-flex" }}
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
+    <button
+      ref={ref}
+      type="button"
+      onClick={onClick}
+      aria-label={tooltip}
+      title={tooltip}
+      aria-expanded={expanded}
+      className="irms-icon-btn"
+      style={{
+        position: "relative",
+        width: 36,
+        height: 36,
+        border: "none",
+        background: "none",
+        borderRadius: theme.radius.md,
+        color: theme.colors.textSecondary,
+        display: "grid",
+        placeItems: "center",
+        cursor: "pointer",
+        padding: 0,
+      }}
     >
-      <button
-        onClick={onClick}
-        aria-label={tooltip}
-        style={{
-          background: hover ? "rgba(255,255,255,0.15)" : "none",
-          border: "none",
-          color: theme.colors.primaryText,
-          cursor: "pointer",
-          padding: "6px",
-          display: "flex",
-          alignItems: "center",
-          borderRadius: theme.radius.sm,
-          transition: "background 0.15s",
-        }}
-      >
-        {children}
-      </button>
-      {hover && (
-        <div
+      {children}
+      {dot && (
+        <i
+          aria-hidden
           style={{
             position: "absolute",
-            top: "calc(100% + 6px)",
-            left: "50%",
-            transform: "translateX(-50%)",
-            background: "rgba(0,0,0,0.75)",
-            color: "#fff",
-            fontSize: theme.fontSize.sm,
-            padding: "4px 10px",
-            borderRadius: theme.radius.sm,
-            whiteSpace: "nowrap",
-            pointerEvents: "none",
+            top: 8,
+            right: 9,
+            width: 8,
+            height: 8,
+            borderRadius: "50%",
+            background: theme.colors.danger,
+            boxShadow: `0 0 0 2px ${theme.colors.headerBackground}`,
           }}
-        >
-          {tooltip}
-        </div>
+        />
       )}
-    </div>
+    </button>
   );
-}
+});

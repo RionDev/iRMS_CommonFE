@@ -16,8 +16,9 @@ export function Input({ label, error, style, ...props }: InputProps) {
           style={{
             display: "block",
             marginBottom: "4px",
-            fontSize: theme.fontSize.base,
-            color: disabled ? theme.colors.textMuted : theme.colors.text,
+            fontSize: theme.fontSize.sm,
+            fontWeight: 600,
+            color: disabled ? theme.colors.textMuted : theme.colors.textSecondary,
           }}
         >
           {label}
@@ -26,9 +27,10 @@ export function Input({ label, error, style, ...props }: InputProps) {
       <input
         style={{
           width: "100%",
-          padding: "8px",
-          border: `1px solid ${error ? theme.colors.danger : theme.colors.border}`,
-          borderRadius: theme.radius.sm,
+          height: "36px",
+          padding: "0 12px",
+          border: `1px solid ${error ? theme.colors.danger : theme.colors.borderStrong}`,
+          borderRadius: theme.radius.md,
           fontSize: theme.fontSize.base,
           fontFamily: theme.fontFamily,
           boxSizing: "border-box",
@@ -42,7 +44,7 @@ export function Input({ label, error, style, ...props }: InputProps) {
         {...props}
       />
       {error && (
-        <span style={{ color: theme.colors.danger, fontSize: theme.fontSize.sm }}>
+        <span role="alert" style={{ color: theme.colors.danger, fontSize: theme.fontSize.sm }}>
           {error}
         </span>
       )}

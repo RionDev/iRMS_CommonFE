@@ -3,6 +3,7 @@ import { Modal } from "../components/Modal";
 import { SignupForm } from "../components/SignupForm";
 import { signup } from "../services/signupService";
 import { useThemeStore } from "../stores/themeStore";
+import { GlobalStyle } from "../styles/GlobalStyle";
 import type { RoleType, TeamType } from "../types/constants";
 
 interface SignupPageProps {
@@ -47,6 +48,8 @@ export function SignupPage({ loginUrl = "/login" }: SignupPageProps) {
   };
 
   return (
+    <>
+      <GlobalStyle />
     <div
       style={{
         minHeight: "100vh",
@@ -105,5 +108,6 @@ export function SignupPage({ loginUrl = "/login" }: SignupPageProps) {
         <p style={{ margin: 0, color: theme.colors.text }}>{successMessage}</p>
       </Modal>
     </div>
+    </>
   );
 }

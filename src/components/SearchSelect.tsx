@@ -8,14 +8,17 @@ export function SearchSelect({ style, children, ...props }: SearchSelectProps) {
   return (
     <select
       style={{
-        padding: "8px",
-        borderRadius: theme.radius.sm,
-        border: `1px solid ${theme.colors.border}`,
+        height: "32px",
+        padding: "0 12px",
+        borderRadius: theme.radius.md,
+        border: `1px solid ${theme.colors.borderStrong}`,
         fontFamily: theme.fontFamily,
         fontSize: theme.fontSize.base,
         color: theme.colors.text,
         backgroundColor: theme.colors.surface,
         minWidth: "120px",
+        boxSizing: "border-box",
+        paddingRight: "28px",
         ...style,
       }}
       {...props}

@@ -17,6 +17,20 @@ export {
 export type { BaseTableProps, TableColumn } from "./components/BaseTable";
 export { Avatar } from "./components/Avatar";
 export { Button } from "./components/Button";
+export type { ButtonProps, ButtonVariant } from "./components/Button";
+export { Chips } from "./components/Chips";
+export type { ChipOption } from "./components/Chips";
+export { ConfirmModal } from "./components/ConfirmModal";
+export { ErrorBanner } from "./components/ErrorBanner";
+export { Icon } from "./components/Icon";
+export type { IconName } from "./components/Icon";
+export { PagedTable, staticNav } from "./components/PagedTable";
+export type { PagedNav } from "./components/PagedTable";
+export { StatusBadge, Chip } from "./components/StatusBadge";
+export type { StatusMeta, StatusTone } from "./components/StatusBadge";
+export { TagRow } from "./components/TagRow";
+export type { TagCount } from "./components/TagRow";
+export { GlobalStyle } from "./styles/GlobalStyle";
 export { Drawer } from "./components/Drawer";
 export type { DrawerProps } from "./components/Drawer";
 export { Input } from "./components/Input";
@@ -111,6 +125,7 @@ export {
   saveTokens,
 } from "./utils/token";
 export { hasAppAccess } from "./utils/appPath";
+export { defaultErrorText } from "./utils/errorText";
 export {
   EXPIRY_OPTIONS,
   expiryOptionsFor,

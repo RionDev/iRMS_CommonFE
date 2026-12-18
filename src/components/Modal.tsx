@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect } from "react";
 import { useThemeStore } from "../stores/themeStore";
+import { Icon } from "./Icon";
 
 interface ModalProps {
   isOpen: boolean;
@@ -56,8 +57,11 @@ export function Modal({
       <div
         style={{
           backgroundColor: theme.colors.surface,
-          borderRadius: theme.radius.md,
-          padding: "24px",
+          color: theme.colors.text,
+          border: `1px solid ${theme.colors.border}`,
+          borderRadius: "12px",
+          boxShadow: theme.shadow.popover,
+          padding: "20px 24px 24px",
           minWidth: "320px",
           maxWidth: typeof maxWidth === "number" ? `${maxWidth}px` : maxWidth,
           maxHeight: "90vh",          // 내용이 화면보다 길면 모달 안에서 스크롤 (위아래 잘림 방지)
@@ -65,10 +69,13 @@ export function Modal({
           boxSizing: "border-box",
           fontFamily: theme.fontFamily,
         }}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
         onClick={(e) => e.stopPropagation()}
       >
         <div style={{ display: "flex", alignItems: "flex-start", gap: "12px", margin: "0 0 16px 0" }}>
-          <h2 style={{ margin: 0, flex: 1, fontSize: theme.fontSize.xl, color: theme.colors.text }}>{title}</h2>
+          <h2 style={{ margin: 0, flex: 1, fontSize: theme.fontSize.xl, fontWeight: 600, lineHeight: 1.4, color: theme.colors.text }}>{title}</h2>
           <button
             type="button"
             onClick={onClose}
@@ -78,13 +85,18 @@ export function Modal({
               border: "none",
               background: "none",
               cursor: "pointer",
-              color: theme.colors.textMuted,
-              fontSize: theme.fontSize.xl,
-              lineHeight: 1,
-              padding: "2px 4px",
+              color: theme.colors.textSecondary,
+              width: "28px",
+              height: "28px",
+              borderRadius: theme.radius.md,
+              display: "grid",
+              placeItems: "center",
+              padding: 0,
+              margin: "-4px -8px 0 0",
             }}
+            className="irms-btn-ghost"
           >
-            ✕
+            <Icon name="x" />
           </button>
         </div>
         {children}

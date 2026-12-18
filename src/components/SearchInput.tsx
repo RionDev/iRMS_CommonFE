@@ -9,9 +9,10 @@ export function SearchInput({ style, type = "text", ...props }: SearchInputProps
     <input
       type={type}
       style={{
-        padding: "8px",
-        borderRadius: theme.radius.sm,
-        border: `1px solid ${theme.colors.border}`,
+        height: "32px",
+        padding: "0 12px",
+        borderRadius: theme.radius.md,
+        border: `1px solid ${theme.colors.borderStrong}`,
         fontFamily: theme.fontFamily,
         fontSize: theme.fontSize.base,
         color: theme.colors.text,

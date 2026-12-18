@@ -148,9 +148,9 @@ const { items, loading, error, hasMore, loadMore, reset } = usePaginated({
 
 ## UI 패턴
 
-- **페이지 번호 네비게이션** — 기본. `< 이전 | 3 / 25 | 다음 >` 형태. `usePagedNav` 사용.
+- **쪽 넘김 줄** — 기본. 표 카드 맨 아래 48px: 왼쪽 `총 N건`, **가운데** `‹ 3 / 25 ›`. `usePagedNav` + `Pagination`(또는 `PagedTable`). 임의 쪽으로 뛰기는 없다(cursor).
 - **무한 스크롤** — IntersectionObserver로 하단 감지 시 `loadMore` 호출. `usePaginated` 사용.
-- 페이지당 건수(`size`)는 화면별로 결정한다. 기본 50, 간단한 목록은 20, 밀도 높은 화면은 100 등. 드롭다운으로 사용자 변경 지원 가능.
+- 표 화면의 쪽당 건수(`size`)는 **화면 높이로 정한다** — `useFixedPageSize`(`layout.md`). 쪽당 건수 고르기 상자는 두지 않는다. 아래 표는 화면 높이와 상관없는 목록(내보내기 · 무한 스크롤)의 기준이다.
 
 ## 페이지당 건수 가이드
 

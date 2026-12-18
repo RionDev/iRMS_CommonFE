@@ -20,7 +20,11 @@ export function TableEmptyState({ children }: TableEmptyStateProps) {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        color: theme.colors.textMuted,
+        flexDirection: "column",
+        gap: "8px",
+        padding: "48px 16px",
+        textAlign: "center",
+        color: theme.colors.textSecondary,
         fontSize: theme.fontSize.base,
       }}
     >

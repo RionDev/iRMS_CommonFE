@@ -8,28 +8,28 @@
 
 ## 1. AppLayout
 
-모든 앱(포털, 어드민 등)이 공유하는 표준 템플릿. 사이드바 + 헤더 + 메인 + 푸터 구조.
+모든 앱(포털, 어드민 등)이 공유하는 표준 틀. 메뉴(사이드바) + 머리 띠 + 앱 영역 + 바닥글. 창 높이에 맞고 넘치는 본문은 앱 영역 안에서 스크롤된다 (`layout.md`).
 
-사이드바는 항상 렌더링되며 (상단 IRMS 브랜드 + 메뉴 + 하단 로그아웃),
-헤더에는 햄버거(사이드바 접기/펼치기), `{appName} | {활성 그룹} | {title}` 브레드크럼, 프로필 메뉴, 다크모드 토글, 앱 런처가 있다.
+- **메뉴 맨 위**: 앱 아이콘 타일 + "iRMS" + 앱 이름(누르면 포털) + 접기 단추. 앱 아이콘은 주소로 앱 목록에서 찾는다(`appIcon` 으로 바꿀 수 있다). 맨 아래 로그아웃
+- **머리 띠**: 화면 아이콘 타일(연한 파랑) + 제목 `h1`(메뉴 묶음 안 화면이면 `{묶음} › {title}`) + 설명 한 줄(`description`). 화면 아이콘은 지금 메뉴 항목의 `icon`(없으면 `icon` prop). 오른쪽 사용 안내 `?`(guide 가 있을 때) · 앱 목록 · 알림 · 밝기 · 내 메뉴
+- 브라우저 탭 제목은 `{title} - {appName} · iRMS`
 
-앱 런처 오른쪽에 **알림 벨**(`NotificationBell`)이 있다. 공지사항·업데이트 내용·API 키 만료·가입 요청을 BE notice-service(`/api/notice/me`)에서 10초마다(창이 다시 활성화될 때도) 받아 오고, 안 읽은 게 있으면 아이콘 왼쪽 위에 빨간 점을 띄운다. 공지·업데이트는 누르면 읽음으로 기록되어 벨 목록에서 빠지고(포털 게시판에는 남음) 모달(`NoticeDetailModal`)로 본문을 연다. 키 만료·가입 요청은 **처리해야 할 일**이라 읽음이 없다 — 목록 맨 위에 있고, 키를 폐기하거나 가입을 승인·거절해 목록에서 빠질 때까지 빨간 점이 남는다(누르면 API 키 관리 모달 / 관리자 앱 가입 승인 화면). 키 항목 오른쪽은 만료 날짜("12/6 만료"). 벨을 열기만 해서는 읽음이 되지 않는다("모두 읽음"은 공지·업데이트만). 지난 글은 포털 첫 화면 게시판(`getBoard`)에서 본다. 앱에서 따로 할 일은 없다.
-`{활성 그룹}`은 현재 경로가 그룹의 자식 중 하나와 매치될 때만 표시된다.
-콘텐츠 영역은 좌측 정렬 최대 너비(기본 960px)이며, 앱 전체 최소 너비(기본 1180px) 이하에서는 페이지에 가로 스크롤이 생긴다.
+오른쪽 **알림 벨**(`NotificationBell`)은 공지사항·업데이트 내용·API 키 만료·가입 요청을 BE notice-service(`/api/notice/me`)에서 10초마다(창이 다시 활성화될 때도) 받아 오고, 안 읽은 게 있으면 아이콘 오른쪽 위에 빨간 점을 띄운다. 공지·업데이트는 누르면 읽음으로 기록되어 벨 목록에서 빠지고(포털 게시판에는 남음) 모달(`NoticeDetailModal`)로 본문을 연다. 키 만료·가입 요청은 **처리해야 할 일**이라 읽음이 없다 — 목록 맨 위에 있고, 키를 폐기하거나 가입을 승인·거절해 목록에서 빠질 때까지 빨간 점이 남는다(누르면 API 키 관리 모달 / 관리자 앱 가입 승인 화면). 키 항목 오른쪽은 만료 날짜("12/6 만료"). 벨을 열기만 해서는 읽음이 되지 않는다("모두 읽음"은 공지·업데이트만). 지난 글은 포털 첫 화면 게시판(`getBoard`)에서 본다. 앱에서 따로 할 일은 없다.
 
 ```tsx
 import { AppLayout } from "@common";
 
-function UserListPage() {
+function DocsPage() {
   return (
     <AppLayout
-      title="계정 목록"
-      appName="ADMIN"
-      sidebarItems={adminNavItems}
+      title="문서"
+      description="팀 문서를 찾고, 올리고, 받습니다"
+      appName="문서 도서관"
+      sidebarItems={libraryNavItems}
       version={__APP_VERSION__}
+      guide={DOCS_GUIDE}
     >
-      <h2>계정 목록</h2>
-      <UserTable ... />
+      <PagedTable … />
     </AppLayout>
   );
 }
@@ -37,17 +37,20 @@ function UserListPage() {
 
 ### 1.1. Props
 
-| prop              | 타입            | 기본값     | 설명                                                                          |
-| ----------------- | --------------- | ---------- | ----------------------------------------------------------------------------- |
-| `title`           | `string`        | —          | 헤더에 `{appName} \| {활성 그룹} \| {title}` 형태로 표시되는 현재 페이지 이름 |
-| `appName`         | `string`        | —          | 헤더 좌측 앱 이름 (예: `"ADMIN"`, `"PORTAL"`)                                 |
-| `sidebarItems`    | `SidebarItem[]` | `[]`       | 사이드바 메뉴 항목. 빈 배열이면 브랜드 + 로그아웃만 표시                      |
-| `hideSidebar`     | `boolean`       | `false`    | true면 사이드바 미표시 (예: 포털). 로그아웃은 프로필 메뉴에서 가능            |
-| `version`         | `string`        | —          | 푸터 "Version X.X.X" 표시 (`__APP_VERSION__` 주입값)                          |
-| `contentMaxWidth` | `string`        | `"960px"`  | 메인 영역 최대 너비. FHD 절반 브라우저에서 꽉 차는 크기                       |
-| `appMinWidth`     | `string`        | `"1180px"` | 앱 최소 너비. 이보다 작으면 페이지 가로 스크롤 발생                           |
-| `guide`           | `GuideConfig`   | —          | 화면 사용 안내 (1.3 참조). 주면 헤더에 `?` 버튼이 생긴다                       |
-| `children`        | `ReactNode`     | —          | 메인 영역 콘텐츠                                                              |
+| prop              | 타입            | 기본값     | 설명 |
+| ----------------- | --------------- | ---------- | ---- |
+| `title`           | `string`        | —          | 머리 띠 제목. 생략하면 앱 이름 |
+| `description`     | `string`        | —          | 머리 띠 설명 한 줄 — 이 화면에서 무엇을 하는지 사용자 말로. **서비스 중인 화면은 준다** |
+| `icon`            | `ReactNode`     | 메뉴 아이콘 | 머리 띠 화면 아이콘 (메뉴에 없는 화면 — 상세 등) |
+| `appName`         | `string`        | —          | 메뉴 맨 위 앱 이름 (예: `"문서 도서관"`) |
+| `appIcon`         | `ReactNode`     | 앱 목록에서 | 메뉴 맨 위 앱 아이콘 |
+| `sidebarItems`    | `SidebarItem[]` | `[]`       | 메뉴 항목. 빈 배열이면 앱 이름 + 로그아웃만 |
+| `hideSidebar`     | `boolean`       | `false`    | 메뉴 없이(포털). 머리 띠 왼쪽에 앱 아이콘 · 앱 이름이 온다. 로그아웃은 내 메뉴 |
+| `version`         | `string`        | —          | 바닥글 `v1.0.0` (`__APP_VERSION__` 주입값) |
+| `contentMaxWidth` | `string`        | `"none"`   | 앱 영역 최대 너비. 넓은 화면에서도 꽉 채우는 게 기본, 글 위주 폼만 `"960px"` 처럼 줄인다 |
+| `appMinWidth`     | `string`        | `"1180px"` | 앱 최소 너비. 이보다 작으면 가로 스크롤 |
+| `guide`           | `GuideConfig`   | —          | 화면 사용 안내 (1.3 참조). 주면 머리 띠에 `?` 버튼이 생긴다 |
+| `children`        | `ReactNode`     | —          | 앱 영역 콘텐츠 |
 
 ### 1.2. SidebarItem
 
@@ -66,15 +69,16 @@ function UserListPage() {
 
 | 필드       | 타입            | 설명                                                       |
 | ---------- | --------------- | ---------------------------------------------------------- |
-| `label`    | `string`        | 그룹 표시 이름 (헤더 브레드크럼의 `{활성 그룹}`에도 사용)  |
+| `label`    | `string`        | 묶음 이름 (머리 띠 제목 앞 `{묶음} ›` 에도 쓰임)            |
 | `icon`     | `ReactNode`     | (선택) 그룹 아이콘                                         |
 | `children` | `SidebarLeaf[]` | 자식 메뉴 리스트                                           |
 
 동작:
 
-- 그룹 라벨을 클릭하면 `children[0].to`로 이동한다.
-- 현재 경로가 자식 중 하나와 매치되면 헤더 브레드크럼에 그룹 라벨이 표시된다.
-- 사이드바가 접힌 상태(collapsed)에서는 그룹 라벨이 숨겨지고 자식 아이템만 평면(아이콘만)으로 표시된다.
+- 묶음 이름은 누를 수 없는 작은 머리글이다. 자식이 들여 써진다.
+- 현재 경로가 자식 중 하나와 맞으면 머리 띠 제목 앞에 `{묶음} ›` 가 붙는다.
+- 현재 메뉴는 가장 긴(구체적인) 경로가 맞는 항목 하나다 — 연한 파랑 바탕, 흰 글자, 하늘색 아이콘.
+- 메뉴를 접으면 묶음 이름이 숨고 자식은 아이콘만(이름은 툴팁), 묶음 사이는 가는 선.
 
 ```ts
 export const adminNavItems: SidebarItem[] = [
@@ -164,26 +168,25 @@ import { Avatar } from "@common";
 ```tsx
 import { Button } from "@common";
 
-// primary (기본) — 파란색 배경
-<Button onClick={handleClick}>저장</Button>
-
-// secondary — 회색 배경
-<Button variant="secondary" onClick={handleCancel}>취소</Button>
-
-// 비활성화
-<Button disabled>처리 중...</Button>
-
-// style 오버라이드
-<Button style={{ width: '100%' }}>전체 너비</Button>
+<Button onClick={save}>저장</Button>                          // primary — 화면의 주 동작 하나
+<Button variant="secondary" onClick={download}>받기</Button>   // 흰 바탕 회색 테두리
+<Button variant="ghost" onClick={reset}>초기화</Button>        // 글자만 — 초기화 · 닫기 · 접기
+<Button variant="danger" onClick={remove}>삭제</Button>        // 되돌릴 수 없는 동작 확정
+<Button size="sm" icon="plus">태그 추가</Button>               // 28px, 공통 Icon 이름
+<Button busy={saving} busyLabel="저장 중…">저장</Button>        // 처리 중 — 누를 수 없고 회전 표시
 ```
 
 ### 3.1. Props
 
-| prop      | 타입                       | 기본값      | 설명                                              |
-| --------- | -------------------------- | ----------- | ------------------------------------------------- |
-| `variant` | `'primary' \| 'secondary'` | `'primary'` | 버튼 스타일                                       |
-| `style`   | `CSSProperties`            | —           | 추가 스타일 (기본 스타일에 병합)                  |
-| 기타      | `ButtonHTMLAttributes`     | —           | `onClick`, `type`, `disabled` 등 모든 button 속성 |
+| prop        | 타입                                              | 기본값      | 설명 |
+| ----------- | ------------------------------------------------- | ----------- | ---- |
+| `variant`   | `'primary' \| 'secondary' \| 'ghost' \| 'danger'` | `'primary'` | 모양 |
+| `size`      | `'md' \| 'sm'`                                    | `'md'`      | 높이 32 / 28 |
+| `busy`      | `boolean`                                         | `false`     | 처리 중 (disabled + 회전 아이콘) |
+| `busyLabel` | `ReactNode`                                       | —           | 처리 중 글자 |
+| `icon`      | `string`                                          | —           | 글자 앞 공통 아이콘 (`Icon` 이름) |
+| `style`     | `CSSProperties`                                   | —           | 추가 스타일 |
+| 기타        | `ButtonHTMLAttributes`                            | —           | `onClick`, `type`, `disabled`, `ref` 등 |
 
 ---
 
@@ -287,9 +290,11 @@ function MyCard() {
 
 - `theme.fontFamily`
 - `theme.colors` — `pageBackground`, `surface`, `primary`, `text`, `danger`, `sidebarBackground` 등
-- `theme.radius` — `sm`, `md`, `lg`
-- `theme.shadow.card`
-- `theme.layout` — `contentMaxWidth`, `sideNavWidth`
+- `theme.mode` — `"light" | "dark"`
+- `theme.radius` — `sm` 4, `md` 6, `lg` 8
+- `theme.shadow` — `card`(없음), `popover`
+- `theme.layout` — `contentMaxWidth`(none), `sideNavWidth`(232px), `sideNavCollapsedWidth`(64px)
+- 토큰 표는 [theme.md](theme.md)
 
 ### 6.2. 정적 참조 (특수 케이스만)
 
@@ -324,3 +329,78 @@ import { LoginForm } from "@common";
 | `onSubmit` | `(id: string, password: string) => void` | 폼 submit 시 호출 (LoginForm)                  |
 | `loading`  | `boolean`                                | `true`이면 버튼 비활성화 + "로그인 중..." 표시 |
 | `error`    | `string \| null`                         | 에러 메시지 표시                               |
+
+---
+
+## 8. 표 화면 부품
+
+표 화면은 `PagedTable` 하나로 조립한다 — 앱마다 복사해 두던 `PagedTable` · `ConfirmModal` · `StatusBadge` · `Chips` 는 common 것을 쓴다. 배치는 [layout.md](layout.md) "표 화면 배치".
+
+### 8.1. PagedTable
+
+표 카드 = `toolbar`(검색 줄 · 거르기 띠) + 오류 띠 + `BaseTable` + 빈 목록 + `Pagination`. `usePagedNav` 결과를 그대로 받는다. 한 번에 다 오는 작은 목록은 `staticNav(items, loading)`.
+
+| prop | 설명 |
+| --- | --- |
+| `nav` | `usePagedNav` 결과(또는 `staticNav`) |
+| `columns` · `rowKey` · `onRowClick` · `isSelected` | 표 (`isSelected` 줄은 연한 파랑으로 남는다 — 상세가 열린 줄) |
+| `toolbar` | 표 위 카드 안 — `<SearchBar inCard …>`, `<TagRow …>` |
+| `empty` · `emptyHint` | 빈 목록 첫 줄 · 다음에 할 일 (예: "조건을 줄이거나 초기화를 누르세요") |
+| `error` · `onRetry` | 조회 실패 — 표 위 빨간 띠 + 다시 시도. 있으면 빈 목록 문구는 숨는다 |
+| `summary` · `footerExtra` | 쪽 넘김 왼쪽 총 건수 자리 · 오른쪽 끝 |
+| `dense` | 칸 좌우 여백 16 → 10 (칸이 아주 많은 표) |
+| `guide` | 사용 안내 대상 |
+
+### 8.2. BaseTable 칸 (`TableColumn`)
+
+`key` · `label` · `render` · `cellStyle` 에 더해:
+
+- `width` — 짧은 값 칸(형식 · 크기 · 날짜 · 상태 · 사람)은 px 로 고정하고 긴 글 칸(제목 · 이름)은 비운다. 하나라도 주면 `table-layout: fixed` + 넘치면 … — 넓은 화면에서 남는 폭은 비운 칸이 가져간다
+- `align: "right"` — 숫자 · 크기 (자릿수 맞춤). 그 외는 왼쪽 정렬(가운데 정렬 쓰지 않음)
+- `muted` — 보조 값 칸(올린 사람 · 날짜) 글자를 한 단계 흐리게
+- 눌러 여는 제목은 `<span className="irms-title-link">` — 줄 올림 때 파란 밑줄
+
+머리 36px(`TABLE_THEAD_H`) · 줄 40px(`TABLE_ROW_H`).
+
+### 8.3. SearchBar
+
+`[조건들] [검색] [초기화] ······ [actions]` 한 줄 56px. 표 카드 안에 넣을 땐 `inCard`(아래 선만). 주 동작(올리기 · 등록)은 `actions`.
+
+```tsx
+<SearchBar inCard guide="docs-search" onSearch={search} onReset={reset} actions={<Button icon="plus">문서 올리기</Button>}>
+  <SearchInput placeholder="제목 · 파일 이름" value={q} onChange={…} style={{ width: 280 }} />
+  <SearchSelect value={fmt} onChange={…}>…</SearchSelect>
+</SearchBar>
+```
+
+### 8.4. TagRow
+
+표 카드 안 거르기 띠 — 태그(여러 개 고르기)를 한 줄 40px 에 놓고 넘치면 "+N개 더" 로 펼친다. 고른 태그는 연한 파랑 + ✓, 끝에 [태그 풀기]. 태그는 회색 한 가지(이름마다 색을 칠하지 않는다).
+
+```tsx
+<TagRow tags={[{ name: "설계", count: 2 }]} selected={tags} onToggle={toggle} onClear={() => setTags([])} guide="docs-tags" />
+```
+
+### 8.5. ConfirmModal
+
+확인 · 취소 창. 처음 포커스는 [취소]. `onConfirm` 이 실패(throw)하면 오류를 **창 안에** 빨간 상자로 보여 주고 닫지 않는다. 처리 중엔 확인 단추가 `busyLabel` + 회전.
+
+| prop | 설명 |
+| --- | --- |
+| `isOpen` · `title` · `children` · `onClose` | |
+| `onConfirm` | `() => Promise<void>` — 끝나면 창이 닫힌다 |
+| `confirmLabel` · `busyLabel` | 단추 글자 (예: "삭제" · "삭제하는 중…") |
+| `danger` | 되돌릴 수 없는 동작 — 빨간 단추 |
+| `confirmDisabled` | 사전 확인 중 · 통과 못 함 |
+| `formatError` | 실패 문구 (기본 `defaultErrorText`: BE `detail` 그대로). 앱 `utils/error.ts` `errorMessage` 를 넘겨도 된다 |
+
+### 8.6. StatusBadge · Chip · Chips
+
+- `StatusBadge` — 상태 배지(연한 바탕 + 점 + 글자). `meta={{ label, tone }}` 또는 `tone="success">정상</StatusBadge>`. tone: info · success · warning · danger · muted. **색은 상태에만**
+- `Chip` — 회색 꼬리표(태그 · 형식 · 분류)
+- `Chips` — 누르는 칩 묶음. `value`(하나) 또는 `values`(여러 개), `count` 는 흐린 숫자. 고른 칩은 연한 파랑 + ✓
+
+### 8.7. ErrorBanner · Icon
+
+- `ErrorBanner` — 빨간 띠 + 다시 시도(`onRetry`). 표 카드 안(기본) · 따로(`inCard={false}`)
+- `Icon` — 공통 선 아이콘(`book` · `doc` · `tag` · `chart` · `search` · `plus` · `x` · `alert` · `check` · `left` · `right` · `help` · `bell` · `grid` …). 앱 고유 아이콘은 각 앱이 그린다

@@ -29,19 +29,25 @@ export interface UseFixedPageSizeOptions {
  * 레이아웃 고정 높이 상수. DOM 측정 없이 `useFixedPageSize` 의 `overhead` 를 계산하는 데 쓴다.
  *
  * 이 값들이 CSS 에 실제 반영된 고정 높이와 반드시 일치해야 한다:
- *  - `HEADER_H`: AppLayout header `<header height: 64>`
- *  - `FOOTER_H`: AppLayout footer `<footer height: 48>`
+ *  - `HEADER_H`: AppLayout 머리 띠 64
+ *  - `FOOTER_H`: AppLayout 바닥글 40
  *  - `MAIN_PAD_Y`: AppLayout main 상하 padding 합 (24*2)
- *  - `SEARCHBAR_H`: SearchBar 컴포넌트 고정 높이
- *  - `SEARCHBAR_MARGIN`: SearchBar margin-bottom
- *  - `PAGINATION_H`: Pagination 컴포넌트 고정 높이
+ *  - `SEARCHBAR_H`: SearchBar 높이 56
+ *  - `SEARCHBAR_MARGIN`: 떨어진 SearchBar 아래 여백 (표 카드 안 `inCard` 면 0)
+ *  - `FILTER_ROW_H`: 표 카드 안 거르기 띠 한 줄(`TagRow` 등) 40
+ *  - `TABLE_BLOCK_BORDER_Y`: 표 카드 위아래 테두리 2
+ *  - `PAGINATION_H`: Pagination 높이 48
+ *
+ * 표 카드 하나(검색 줄 안에, 거르기 띠 없음)의 겹 높이 = `HEADER_H + FOOTER_H + MAIN_PAD_Y + TABLE_BLOCK_BORDER_Y + SEARCHBAR_H + TABLE_THEAD_H + PAGINATION_H`.
  */
 export const LAYOUT = {
   HEADER_H: 64,
-  FOOTER_H: 48,
+  FOOTER_H: 40,
   MAIN_PAD_Y: 48,
-  SEARCHBAR_H: 72,
+  SEARCHBAR_H: 56,
   SEARCHBAR_MARGIN: 16,
+  FILTER_ROW_H: 40,
+  TABLE_BLOCK_BORDER_Y: 2,
   PAGINATION_H: 48,
 } as const;
 

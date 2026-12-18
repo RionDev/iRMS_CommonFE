@@ -27,8 +27,8 @@ export function AppCenterMessage({ children, style }: AppCenterMessageProps) {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        fontSize: theme.fontSize.xl,
-        color: theme.colors.textMuted,
+        fontSize: theme.fontSize.lg,
+        color: theme.colors.textSecondary,
         ...style,
       }}
     >

@@ -1,5 +1,7 @@
-import type { ChangeEvent } from "react";
+import type { ChangeEvent, CSSProperties, ReactNode } from "react";
 import { useThemeStore } from "../stores/themeStore";
+import { LAYOUT } from "../hooks/useFixedPageSize";
+import { Icon } from "./Icon";
 
 export interface PaginationProps {
   /** 현재 페이지 번호 (1-base) */
@@ -17,17 +19,21 @@ export interface PaginationProps {
   onPrev: () => void;
   onNext: () => void;
   loading?: boolean;
-  /** 페이지당 항목 수. 드롭다운을 활성화하려면 함께 size/onSizeChange/sizeOptions 제공 */
+  /** 왼쪽 총 건수 자리를 바꾼다 (예: "세는 중…", "약 10,000+건") */
+  summary?: ReactNode;
+  /** 오른쪽 끝에 둘 것 (예: CSV 받기) */
+  extra?: ReactNode;
+  /** @deprecated 쪽당 건수는 화면 높이로 정한다(useFixedPageSize). 주면 오른쪽에 고르기가 생긴다 */
   size?: number;
   sizeOptions?: number[];
   onSizeChange?: (size: number) => void;
 }
 
 /**
- * 이전/다음 + 페이지 번호 표시 네비게이션 컴포넌트.
+ * 표 아래 쪽 넘김 줄 — 왼쪽 총 건수, 가운데 `‹ 3 / 25 ›`.
  *
- * `usePagedNav` 훅의 반환값과 연결해 사용한다.
- * total=0일 때는 아무것도 렌더하지 않는다.
+ * cursor 페이지네이션이라 임의 쪽 이동은 없다(이전 · 다음만). `usePagedNav` 반환값과 연결한다.
+ * 높이는 `LAYOUT.PAGINATION_H` 고정 — total=0 이어도 자리를 지킨다.
  */
 export function Pagination({
   page,
@@ -39,98 +45,93 @@ export function Pagination({
   onPrev,
   onNext,
   loading,
+  summary,
+  extra,
   size,
   sizeOptions,
   onSizeChange,
 }: PaginationProps) {
   const { theme } = useThemeStore();
-
+  const c = theme.colors;
+  const plus = totalCapped ? "+" : "";
   const showSizeSelector = size !== undefined && sizeOptions && onSizeChange;
 
-  const containerStyle: React.CSSProperties = {
-    display: "flex",
+  const container: CSSProperties = {
+    display: "grid",
+    gridTemplateColumns: "1fr auto 1fr",
     alignItems: "center",
-    justifyContent: "center",
     gap: "12px",
-    height: "48px",
+    height: `${LAYOUT.PAGINATION_H}px`,
+    padding: "0 16px",
     boxSizing: "border-box",
     flexShrink: 0,
+    borderTop: `1px solid ${c.border}`,
     fontFamily: theme.fontFamily,
     fontSize: theme.fontSize.base,
-    color: theme.colors.text,
+    color: c.textSecondary,
   };
-
-  const buttonStyle = (disabled: boolean): React.CSSProperties => ({
-    padding: "6px 12px",
-    border: `1px solid ${theme.colors.border}`,
-    borderRadius: theme.radius.sm,
-    backgroundColor: theme.colors.surface,
-    color: theme.colors.text,
-    cursor: disabled ? "not-allowed" : "pointer",
-    opacity: disabled ? 0.5 : 1,
-    fontSize: theme.fontSize.base,
-    fontFamily: theme.fontFamily,
+  const arrow = (disabled: boolean): CSSProperties => ({
+    width: "32px",
+    height: "32px",
+    border: "none",
+    borderRadius: theme.radius.md,
+    background: "none",
+    color: disabled ? c.borderStrong : c.textSecondary,
+    cursor: disabled ? "default" : "pointer",
+    display: "grid",
+    placeItems: "center",
+    padding: 0,
   });
 
-  const selectStyle: React.CSSProperties = {
-    padding: "6px 8px",
-    border: `1px solid ${theme.colors.border}`,
-    borderRadius: theme.radius.sm,
-    backgroundColor: theme.colors.surface,
-    color: theme.colors.text,
-    fontSize: theme.fontSize.base,
-    fontFamily: theme.fontFamily,
-    cursor: "pointer",
-  };
-
-  const infoStyle: React.CSSProperties = {
-    minWidth: "120px",
-    textAlign: "center",
-    color: theme.colors.textMuted,
-  };
-
-  const handleSize = (e: ChangeEvent<HTMLSelectElement>) => {
-    onSizeChange?.(Number(e.target.value));
-  };
+  if (total === 0 && !summary) return <div style={{ ...container, borderTop: "none" }} />;
 
   const prevDisabled = !hasPrev || !!loading;
   const nextDisabled = !hasNext || !!loading;
 
-  // total === 0 일 때도 컨테이너 높이는 유지한다 (useFixedPageSize 의 overhead 계산이 흔들리지 않도록).
-  if (total === 0) return <div style={containerStyle} />;
-
   return (
-    <div style={containerStyle}>
-      <button
-        type="button"
-        onClick={onPrev}
-        disabled={prevDisabled}
-        style={buttonStyle(prevDisabled)}
-      >
-        {"< 이전"}
-      </button>
-      <span style={infoStyle}>
-        {page} / {totalPages.toLocaleString()}
-        {totalCapped ? "+" : ""} (총 {total.toLocaleString()}
-        {totalCapped ? "+" : ""}건)
+    <div style={container}>
+      <span style={{ whiteSpace: "nowrap" }}>
+        {summary ?? (
+          <>
+            총 <b style={{ color: c.text, fontWeight: 600 }}>{total.toLocaleString()}{plus}</b>건
+          </>
+        )}
       </span>
-      <button
-        type="button"
-        onClick={onNext}
-        disabled={nextDisabled}
-        style={buttonStyle(nextDisabled)}
-      >
-        {"다음 >"}
-      </button>
-      {showSizeSelector && (
-        <select value={size} onChange={handleSize} style={selectStyle} disabled={loading}>
-          {sizeOptions.map((n) => (
-            <option key={n} value={n}>
-              {n}개
-            </option>
-          ))}
-        </select>
-      )}
+      <nav aria-label="쪽 이동" style={{ display: "flex", alignItems: "center", gap: "4px" }}>
+        <button type="button" aria-label="이전 쪽" title="이전 쪽" onClick={onPrev} disabled={prevDisabled} className="irms-btn-ghost" style={arrow(prevDisabled)}>
+          <Icon name="left" />
+        </button>
+        <span aria-live="polite" style={{ minWidth: "72px", textAlign: "center", fontVariantNumeric: "tabular-nums" }}>
+          <b style={{ color: c.text, fontWeight: 600 }}>{page}</b>
+          {totalPages > 0 && (
+            <>
+              {" "}/ {totalPages.toLocaleString()}
+              {plus}
+            </>
+          )}
+        </span>
+        <button type="button" aria-label="다음 쪽" title="다음 쪽" onClick={onNext} disabled={nextDisabled} className="irms-btn-ghost" style={arrow(nextDisabled)}>
+          <Icon name="right" />
+        </button>
+      </nav>
+      <span style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: "8px" }}>
+        {extra}
+        {showSizeSelector && (
+          <select
+            aria-label="쪽당 건수"
+            value={size}
+            onChange={(e: ChangeEvent<HTMLSelectElement>) => onSizeChange?.(Number(e.target.value))}
+            disabled={loading}
+            style={{ height: "28px", padding: "0 8px", border: `1px solid ${c.borderStrong}`, borderRadius: theme.radius.md, background: c.surface, color: c.text, fontSize: theme.fontSize.sm }}
+          >
+            {sizeOptions.map((n) => (
+              <option key={n} value={n}>
+                {n}개
+              </option>
+            ))}
+          </select>
+        )}
+      </span>
     </div>
   );
 }

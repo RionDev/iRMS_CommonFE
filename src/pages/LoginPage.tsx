@@ -7,6 +7,7 @@ import { Modal } from "../components/Modal";
 import { login } from "../services/authService";
 import { useAuthStore } from "../stores/authStore";
 import { useThemeStore } from "../stores/themeStore";
+import { GlobalStyle } from "../styles/GlobalStyle";
 
 interface LoginPageProps {
   signupUrl?: string;
@@ -75,6 +76,8 @@ export function LoginPage({
   };
 
   return (
+    <>
+      <GlobalStyle />
     <div
       style={{
         minHeight: "100vh",
@@ -150,5 +153,6 @@ export function LoginPage({
         <p style={{ margin: 0, color: theme.colors.text }}>{pendingMessage}</p>
       </Modal>
     </div>
+    </>
   );
 }

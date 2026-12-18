@@ -4,6 +4,7 @@ import { useThemeStore } from "../stores/themeStore";
 import type { Inbox, InboxItem, InboxItemType, NoticeDetail } from "../types/notification";
 import { ApiKeyModal } from "./ApiKeyModal";
 import { HeaderIconButton } from "./HeaderIconButton";
+import { Icon } from "./Icon";
 import { NoticeDetailModal } from "./NoticeDetailModal";
 
 /** 새 알림 확인 주기 10초 — 창이 다시 활성화될 때도 확인한다 */
@@ -127,24 +128,21 @@ export function NotificationBell() {
 
   return (
     <div ref={ref} style={{ position: "relative" }}>
-      <HeaderIconButton onClick={() => setOpen((v) => !v)} tooltip="알림">
+      <HeaderIconButton onClick={() => setOpen((v) => !v)} tooltip="알림" expanded={open}>
         <span style={{ position: "relative", display: "inline-flex" }}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-            <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-          </svg>
+          <Icon name="bell" size={18} />
           {inbox.unread > 0 && (
             <span
               data-testid="notification-dot"
               style={{
                 position: "absolute",
                 top: "-2px",
-                left: "-2px",
+                right: "-2px",
                 width: "8px",
                 height: "8px",
                 borderRadius: "50%",
                 background: theme.colors.danger,
-                border: `2px solid ${theme.colors.primary}`,
+                boxShadow: `0 0 0 2px ${theme.colors.headerBackground}`,
               }}
             />
           )}
@@ -163,8 +161,9 @@ export function NotificationBell() {
             flexDirection: "column",
             background: theme.colors.surface,
             color: theme.colors.text,
-            borderRadius: theme.radius.md,
-            boxShadow: "0 4px 16px rgba(0,0,0,0.15)",
+            border: `1px solid ${theme.colors.border}`,
+            borderRadius: theme.radius.lg,
+            boxShadow: theme.shadow.popover,
             zIndex: 1000,
             overflow: "hidden",
           }}

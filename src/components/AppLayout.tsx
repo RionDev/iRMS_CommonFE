@@ -18,6 +18,7 @@ import { Avatar } from "./Avatar";
 import { Button } from "./Button";
 import { Input } from "./Input";
 import { HeaderIconButton } from "./HeaderIconButton";
+import { Icon } from "./Icon";
 import { Modal } from "./Modal";
 import { NotificationBell } from "./NotificationBell";
 import {
@@ -31,6 +32,8 @@ import {
 } from "./GuideTour";
 import { ApiKeyModal } from "./ApiKeyModal";
 import { CertGuideModal } from "./CertGuideModal";
+import { GlobalStyle } from "../styles/GlobalStyle";
+import { LAYOUT } from "../hooks/useFixedPageSize";
 
 export interface SidebarLeaf {
   label: string;
@@ -54,6 +57,19 @@ function pathMatchesLeaf(pathname: string, to: string): boolean {
   // to 에 붙은 ?쿼리·#해시는 비교하지 않는다 (NavLink 활성 판정과 같게 경로만 본다)
   const path = to.split(/[?#]/)[0];
   return pathname === path || pathname.endsWith(path);
+}
+
+function findActiveLeaf(pathname: string, items: SidebarItem[]): SidebarLeaf | undefined {
+  // 가장 긴(구체적인) 경로가 이긴다 — "/" 가 모든 화면에 맞지 않게
+  let best: SidebarLeaf | undefined;
+  for (const item of items) {
+    for (const leaf of isGroup(item) ? item.children : [item]) {
+      const path = leaf.to.split(/[?#]/)[0];
+      const hit = path === "/" ? pathname === "/" || pathname === "" : pathMatchesLeaf(pathname, leaf.to);
+      if (hit && (!best || path.length > best.to.split(/[?#]/)[0].length)) best = leaf;
+    }
+  }
+  return best;
 }
 
 function findActiveGroup(
@@ -80,13 +96,18 @@ function getInitialCollapsed(): boolean {
 
 interface AppLayoutProps {
   /**
-   * 헤더에 `{appName} | {title}` 형태로 표시되는 현재 페이지 이름.
-   * 생략하거나 빈 문자열이면 구분자와 함께 숨겨져 `{appName}`만 표시된다
-   * (예: 포털처럼 단일 랜딩 페이지).
+   * 머리 띠 제목 — 현재 화면 이름. 메뉴 묶음 안 화면이면 `{묶음} › {title}` 로 보인다.
+   * 생략하면 앱 이름이 제목 자리에 온다 (예: 포털처럼 단일 화면).
    */
   title?: string;
-  /** 사이드바 상단 앱 이름 (예: "ADMIN", "PORTAL") */
+  /** 머리 띠 제목 아래 설명 한 줄 — 이 화면에서 무엇을 하는지 사용자 말로 (예: "팀 문서를 찾고 올립니다") */
+  description?: string;
+  /** 머리 띠 왼쪽 화면 아이콘. 생략하면 지금 메뉴 항목의 아이콘 */
+  icon?: ReactNode;
+  /** 메뉴 맨 위 앱 이름 (예: "문서 도서관") */
   appName: string;
+  /** 메뉴 맨 위 앱 아이콘. 생략하면 앱 목록(주소)에서 찾는다 */
+  appIcon?: ReactNode;
   /** 사이드바 메뉴 항목. 빈 배열이면 메뉴 없이 브랜드 + 로그아웃만 표시. */
   sidebarItems?: SidebarItem[];
   /**
@@ -97,17 +118,11 @@ interface AppLayoutProps {
   /** 하단 푸터 버전 표시 */
   version?: string;
   /**
-   * 메인 콘텐츠 영역 최대 너비. 기본 "960px" (FHD 해상도에서 브라우저가
-   * 화면 절반을 사용할 때 꽉 차는 크기).
-   * 좌측 정렬되므로 초과분은 사이드바 반대편(우측)에 여백으로 남는다.
-   * 가변 (예: "100%") 또는 명시적 값 ("1200px") 지정 가능.
+   * 본문 최대 너비. 기본 "none" — 넓은 화면에서도 본문을 꽉 채운다.
+   * 글 위주 화면(설정 폼 등)만 "960px" 처럼 줄인다. 좌측 정렬.
    */
   contentMaxWidth?: string;
-  /**
-   * 앱 전체 최소 너비. 기본 "1180px" (사이드바 220 + 메인 960).
-   * 브라우저 너비가 이 값보다 작으면 페이지에 가로 스크롤이 생기며
-   * 앱/테이블 등 콘텐츠는 줄어들지 않는다.
-   */
+  /** 앱 전체 최소 너비. 기본 "1180px". 이보다 좁으면 가로 스크롤 */
   appMinWidth?: string;
   /**
    * 화면 사용 안내. 주면 헤더에 `?` 버튼이 생기고, 사용자가 이 화면에 처음 왔을 때 자동으로 뜬다.
@@ -356,42 +371,32 @@ export function ChangePasswordModal({
   );
 }
 
-function ProfileMenuButton({
-  icon,
-  label,
-  onClick,
-}: {
-  icon: ReactNode;
-  label: string;
-  onClick: () => void;
-}) {
-  const { theme } = useThemeStore();
-  const [hover, setHover] = useState(false);
 
+function ProfileMenuButton({ icon, label, onClick }: { icon: ReactNode; label: string; onClick: () => void }) {
+  const { theme } = useThemeStore();
   return (
     <button
+      type="button"
       onClick={onClick}
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
+      className="irms-menu-item"
       style={{
         width: "100%",
         display: "flex",
         alignItems: "center",
-        justifyContent: "center",
-        gap: "8px",
-        padding: "10px 16px",
+        gap: "10px",
+        height: "36px",
+        padding: "0 12px",
         border: "none",
-        background: hover ? theme.colors.surfaceMuted : "transparent",
-        color: theme.colors.textMuted,
+        background: "transparent",
+        color: theme.colors.text,
         cursor: "pointer",
         fontSize: theme.fontSize.base,
-        fontWeight: 500,
         fontFamily: theme.fontFamily,
-        borderRadius: theme.radius.sm,
-        transition: "background-color 0.2s ease, color 0.2s ease",
+        borderRadius: theme.radius.md,
+        textAlign: "left",
       }}
     >
-      {icon}
+      <span style={{ display: "inline-flex", color: theme.colors.textSecondary }}>{icon}</span>
       {label}
     </button>
   );
@@ -438,184 +443,129 @@ const apiKeyIcon = (
 
 
 function ThemeToggle() {
-  const { theme, isDarkMode, toggleDarkMode } = useThemeStore();
-  const [hover, setHover] = useState(false);
-
+  const { isDarkMode, toggleDarkMode } = useThemeStore();
   return (
-    <div
-      style={{ position: "relative", display: "inline-flex" }}
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
-    >
-      <button
-        onClick={toggleDarkMode}
-        style={{
-          background: hover ? "rgba(255,255,255,0.15)" : "none",
-          border: "none",
-          color: theme.colors.primaryText,
-          cursor: "pointer",
-          padding: "6px",
-          display: "flex",
-          alignItems: "center",
-          borderRadius: theme.radius.sm,
-          transition: "background 0.15s",
-        }}
-      >
-        {isDarkMode ? (
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <circle cx="12" cy="12" r="5" />
-            <line x1="12" y1="1" x2="12" y2="3" />
-            <line x1="12" y1="21" x2="12" y2="23" />
-            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
-            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
-            <line x1="1" y1="12" x2="3" y2="12" />
-            <line x1="21" y1="12" x2="23" y2="12" />
-            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
-            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
-          </svg>
-        ) : (
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-          </svg>
-        )}
-      </button>
-      {hover && (
-        <div
-          style={{
-            position: "absolute",
-            top: "calc(100% + 6px)",
-            left: "50%",
-            transform: "translateX(-50%)",
-            background: "rgba(0,0,0,0.75)",
-            color: "#fff",
-            fontSize: theme.fontSize.sm,
-            padding: "4px 10px",
-            borderRadius: theme.radius.sm,
-            whiteSpace: "nowrap",
-            pointerEvents: "none",
-          }}
-        >
-          {isDarkMode ? "라이트 모드" : "다크 모드"}
-        </div>
-      )}
-    </div>
+    <HeaderIconButton onClick={toggleDarkMode} tooltip={isDarkMode ? "밝은 화면으로" : "어두운 화면으로"}>
+      <Icon name={isDarkMode ? "sun" : "moon"} size={18} />
+    </HeaderIconButton>
   );
 }
 
-function AppTile({ app }: { app: AppNavItem }) {
-  const { theme } = useThemeStore();
-  const [hover, setHover] = useState(false);
-  const isActive = window.location.pathname.startsWith(app.href);
+const PORTAL_ICON = <Icon name="home" size={20} />;
 
-  return (
-    <a
-      href={app.href}
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        gap: "2px",
-        padding: "6px 4px",
-        borderRadius: theme.radius.sm,
-        textDecoration: "none",
-        color: isActive ? theme.colors.primary : theme.colors.text,
-        backgroundColor: hover ? theme.colors.pageBackground : "transparent",
-        transition: "background-color 0.15s",
-        cursor: "pointer",
-      }}
-    >
-      {app.icon}
-      <span
-        style={{
-          fontSize: theme.fontSize.xs,
-          fontWeight: isActive ? 600 : 400,
-          textAlign: "center",
-          lineHeight: 1,
-          whiteSpace: "nowrap",
-        }}
-      >
-        {app.label}
-      </span>
-    </a>
-  );
+/** 주소로 지금 앱을 찾는다 (메뉴 맨 위 앱 아이콘 · 앱 목록 강조) */
+function currentApp(): AppNavItem | undefined {
+  const path = window.location.pathname;
+  return APP_NAV.find((app) => path.startsWith(app.href) || path === app.href.replace(/\/$/, ""));
 }
 
 function AppLauncher() {
   const { theme } = useThemeStore();
+  const c = theme.colors;
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const { apps } = useAppsStore();
+  const here = currentApp();
 
   useEffect(() => {
+    if (!open) return;
     function handleClick(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node))
-        setOpen(false);
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    }
+    function handleKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setOpen(false);
     }
     document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
-  }, []);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("mousedown", handleClick);
+      document.removeEventListener("keydown", handleKey);
+    };
+  }, [open]);
 
   const visibleApps = APP_NAV.filter((app) => hasAppAccess(apps, app.href));
 
   return (
     <div ref={ref} data-guide="header-apps" style={{ position: "relative" }}>
-      <HeaderIconButton onClick={() => setOpen((v) => !v)} tooltip="앱">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-          <circle cx="6" cy="6" r="2" />
-          <circle cx="12" cy="6" r="2" />
-          <circle cx="18" cy="6" r="2" />
-          <circle cx="6" cy="12" r="2" />
-          <circle cx="12" cy="12" r="2" />
-          <circle cx="18" cy="12" r="2" />
-          <circle cx="6" cy="18" r="2" />
-          <circle cx="12" cy="18" r="2" />
-          <circle cx="18" cy="18" r="2" />
-        </svg>
+      <HeaderIconButton onClick={() => setOpen((v) => !v)} tooltip="앱 목록" expanded={open}>
+        <Icon name="grid" size={18} />
       </HeaderIconButton>
       {open && (
         <div
+          role="dialog"
+          aria-label="앱 목록"
           style={{
             position: "absolute",
             top: "calc(100% + 6px)",
             right: 0,
-            background: theme.colors.surface,
-            color: theme.colors.text,
-            borderRadius: theme.radius.md,
-            boxShadow: "0 4px 16px rgba(0,0,0,0.15)",
+            width: "320px",
+            padding: "12px",
+            background: c.surface,
+            color: c.text,
+            border: `1px solid ${c.border}`,
+            borderRadius: theme.radius.lg,
+            boxShadow: theme.shadow.popover,
             zIndex: 1000,
-            padding: "6px",
             display: "grid",
             gridTemplateColumns: "repeat(3, 1fr)",
-            gap: "0px",
+            gap: "4px",
           }}
         >
-          {visibleApps.map((app) => (
-            <AppTile key={app.href} app={app} />
-          ))}
+          <a
+            href="/"
+            className="irms-menu-item"
+            style={launcherTile(theme, false)}
+          >
+            <span style={launcherIcon(theme, false)}>{PORTAL_ICON}</span>
+            포털
+          </a>
+          {visibleApps.map((app) => {
+            const on = app.href === here?.href;
+            return (
+              <a
+                key={app.href}
+                href={app.href}
+                aria-current={on ? "page" : undefined}
+                className={on ? undefined : "irms-menu-item"}
+                style={launcherTile(theme, on)}
+              >
+                <span style={launcherIcon(theme, on)}>{app.icon}</span>
+                {app.label}
+              </a>
+            );
+          })}
         </div>
       )}
     </div>
   );
+}
+
+function launcherTile(theme: ReturnType<typeof useThemeStore.getState>["theme"], on: boolean): React.CSSProperties {
+  return {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    gap: "8px",
+    padding: "12px 4px",
+    borderRadius: theme.radius.md,
+    textDecoration: "none",
+    fontSize: theme.fontSize.sm,
+    whiteSpace: "nowrap",
+    color: on ? theme.colors.primarySoftText : theme.colors.text,
+    background: on ? theme.colors.primarySoft : "transparent",
+    fontWeight: on ? 600 : 400,
+  };
+}
+
+function launcherIcon(theme: ReturnType<typeof useThemeStore.getState>["theme"], on: boolean): React.CSSProperties {
+  return {
+    width: "36px",
+    height: "36px",
+    borderRadius: theme.radius.lg,
+    background: on ? theme.colors.surface : theme.colors.surfaceMuted,
+    display: "grid",
+    placeItems: "center",
+  };
 }
 
 function ProfileMenu({
@@ -653,11 +603,13 @@ function ProfileMenu({
         onClick={() => setOpen((v) => !v)}
         title={`${user.name} 님`}
         aria-label={`${user.name} 님 프로필 메뉴`}
+        aria-expanded={open}
         style={{
-          background: hover || open ? "rgba(255,255,255,0.15)" : "none",
+          background: hover || open ? theme.colors.surfaceMuted : "none",
           border: "none",
           cursor: "pointer",
-          padding: "4px",
+          padding: "2px",
+          marginLeft: "4px",
           borderRadius: "50%",
           display: "inline-flex",
           alignItems: "center",
@@ -675,8 +627,9 @@ function ProfileMenu({
             right: 0,
             background: theme.colors.surface,
             color: theme.colors.text,
-            borderRadius: theme.radius.md,
-            boxShadow: "0 4px 16px rgba(0,0,0,0.15)",
+            border: `1px solid ${theme.colors.border}`,
+            borderRadius: theme.radius.lg,
+            boxShadow: theme.shadow.popover,
             zIndex: 1000,
             overflow: "hidden",
             whiteSpace: "nowrap",
@@ -691,7 +644,7 @@ function ProfileMenu({
               gap: "12px",
             }}
           >
-            <Avatar name={user.name} size={48} />
+            <Avatar name={user.name} size={40} />
             <div
               style={{
                 display: "flex",
@@ -702,7 +655,7 @@ function ProfileMenu({
             >
               <span
                 style={{
-                  fontWeight: 700,
+                  fontWeight: 600,
                   fontSize: theme.fontSize.lg,
                   color: theme.colors.text,
                 }}
@@ -711,19 +664,19 @@ function ProfileMenu({
               </span>
               {user.team && (
                 <span
-                  style={{ fontSize: theme.fontSize.base, color: theme.colors.textMuted }}
+                  style={{ fontSize: theme.fontSize.sm, color: theme.colors.textSecondary }}
                 >
                   {TEAM_LABEL[user.team]}
                 </span>
               )}
               <span
-                style={{ fontSize: theme.fontSize.base, color: theme.colors.textMuted }}
+                style={{ fontSize: theme.fontSize.sm, color: theme.colors.textSecondary }}
               >
                 {ROLE_LABEL[user.role] ?? user.role}
               </span>
             </div>
           </div>
-          <div style={{ padding: "8px" }}>
+          <div style={{ padding: "4px" }}>
             <ProfileMenuButton
               icon={pwChangeIcon}
               label="비밀번호 변경"
@@ -772,52 +725,66 @@ function ProfileMenu({
   );
 }
 
+function navStyle(
+  theme: ReturnType<typeof useThemeStore.getState>["theme"],
+  active: boolean,
+  collapsed: boolean,
+  indented: boolean,
+): React.CSSProperties {
+  const c = theme.colors;
+  return {
+    display: "flex",
+    alignItems: "center",
+    gap: "12px",
+    height: "36px",
+    padding: collapsed ? 0 : indented ? "0 12px 0 20px" : "0 12px",
+    justifyContent: collapsed ? "center" : "flex-start",
+    borderRadius: theme.radius.md,
+    textDecoration: "none",
+    fontSize: theme.fontSize.base,
+    fontWeight: active ? 600 : 400,
+    color: active ? c.sidebarActiveText : c.sidebarText,
+    backgroundColor: active ? c.sidebarActive : "transparent",
+    whiteSpace: "nowrap",
+    overflow: "hidden",
+    flexShrink: 0,
+  };
+}
+
 function SidebarNavItem({
   item,
   collapsed,
+  active,
   indented = false,
 }: {
   item: SidebarLeaf;
   collapsed: boolean;
+  active: boolean;
   indented?: boolean;
 }) {
   const { theme } = useThemeStore();
-  const [hover, setHover] = useState(false);
-  const leftPad = collapsed ? 0 : indented ? 24 : 12;
-
   return (
     <NavLink
       to={item.to}
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
+      end
       title={collapsed ? item.label : undefined}
-      style={({ isActive }) => ({
-        display: "flex",
-        alignItems: "center",
-        gap: "12px",
-        padding: collapsed ? "10px 0" : `10px 12px 10px ${leftPad}px`,
-        justifyContent: collapsed ? "center" : "flex-start",
-        borderRadius: theme.radius.sm,
-        textDecoration: "none",
-        fontSize: theme.fontSize.base,
-        fontWeight: 500,
-        color: isActive
-          ? theme.colors.sidebarActiveText
-          : theme.colors.sidebarText,
-        backgroundColor: isActive
-          ? theme.colors.sidebarActive
-          : hover
-            ? theme.colors.sidebarHover
-            : "transparent",
-        transition: "background-color 0.2s ease, color 0.2s ease",
-      })}
+      aria-current={active ? "page" : undefined}
+      className="irms-nav"
+      style={navStyle(theme, active, collapsed, indented)}
     >
-      {item.icon && (
-        <span style={{ display: "inline-flex", alignItems: "center" }}>
-          {item.icon}
-        </span>
-      )}
-      {!collapsed && <span>{item.label}</span>}
+      <span
+        style={{
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
+          width: "20px",
+          flexShrink: 0,
+          color: active ? theme.colors.sidebarActiveIcon : "inherit",
+        }}
+      >
+        {item.icon ?? <Icon name="page" size={18} />}
+      </span>
+      {!collapsed && <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{item.label}</span>}
     </NavLink>
   );
 }
@@ -825,329 +792,213 @@ function SidebarNavItem({
 function SidebarNavGroup({
   group,
   collapsed,
+  activeLeaf,
 }: {
   group: SidebarGroup;
   collapsed: boolean;
+  activeLeaf: SidebarLeaf | undefined;
 }) {
   const { theme } = useThemeStore();
-  const { pathname } = useLocation();
-  const [hover, setHover] = useState(false);
-
   if (group.children.length === 0) return null;
-
-  const first = group.children[0];
-  const isActive = group.children.some((c) => pathMatchesLeaf(pathname, c.to));
-
+  const children = group.children.map((child) => (
+    <SidebarNavItem key={child.to} item={child} collapsed={collapsed} active={child === activeLeaf} indented={!collapsed} />
+  ));
   if (collapsed) {
     return (
-      <>
-        {group.children.map((child) => (
-          <SidebarNavItem key={child.to} item={child} collapsed />
-        ))}
-      </>
+      <div role="group" aria-label={group.label} style={{ display: "flex", flexDirection: "column", gap: "2px", paddingTop: "6px", marginTop: "6px", borderTop: `1px solid ${theme.colors.sidebarBorder}` }}>
+        {children}
+      </div>
     );
   }
-
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-      <NavLink
-        to={first.to}
-        onMouseEnter={() => setHover(true)}
-        onMouseLeave={() => setHover(false)}
+    <div role="group" aria-label={group.label} style={{ display: "flex", flexDirection: "column", gap: "2px", marginTop: "8px" }}>
+      <span
         style={{
           display: "flex",
           alignItems: "center",
-          gap: "12px",
-          padding: "8px 12px",
-          borderRadius: theme.radius.sm,
-          textDecoration: "none",
+          gap: "8px",
+          height: "28px",
+          padding: "0 12px",
           fontSize: theme.fontSize.sm,
-          fontWeight: 700,
-          letterSpacing: "0.02em",
-          color: isActive
-            ? theme.colors.sidebarActiveText
-            : theme.colors.sidebarTextMuted,
-          backgroundColor: hover ? theme.colors.sidebarHover : "transparent",
-          transition: "background-color 0.2s ease, color 0.2s ease",
+          fontWeight: 600,
+          color: theme.colors.sidebarTextMuted,
+          whiteSpace: "nowrap",
         }}
       >
-        {group.icon && (
-          <span style={{ display: "inline-flex", alignItems: "center" }}>
-            {group.icon}
-          </span>
-        )}
-        <span>{group.label}</span>
-      </NavLink>
-      {group.children.map((child) => (
-        <SidebarNavItem
-          key={child.to}
-          item={child}
-          collapsed={false}
-          indented
-        />
-      ))}
+        {group.label}
+      </span>
+      {children}
     </div>
   );
 }
 
-function SidebarLogoutButton({
-  collapsed,
-  onLogout,
-}: {
-  collapsed: boolean;
-  onLogout: () => void;
-}) {
-  const { theme } = useThemeStore();
-  const [hover, setHover] = useState(false);
-
-  return (
-    <button
-      onClick={onLogout}
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
-      title={collapsed ? "로그아웃" : undefined}
-      style={{
-        width: "100%",
-        height: "36px",
-        display: "flex",
-        alignItems: "center",
-        gap: "12px",
-        padding: collapsed ? "0" : "0 12px",
-        justifyContent: collapsed ? "center" : "flex-start",
-        borderRadius: theme.radius.sm,
-        border: "none",
-        background: hover ? theme.colors.sidebarHover : "transparent",
-        color: theme.colors.sidebarTextMuted,
-        cursor: "pointer",
-        fontSize: theme.fontSize.base,
-        fontFamily: theme.fontFamily,
-        transition: "background-color 0.2s ease, color 0.2s ease",
-      }}
-    >
-      <svg
-        width="18"
-        height="18"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-        <polyline points="16 17 21 12 16 7" />
-        <line x1="21" y1="12" x2="9" y2="12" />
-      </svg>
-      {!collapsed && <span>로그아웃</span>}
-    </button>
-  );
-}
-
-function SidebarToggleButton({
-  collapsed,
-  onToggle,
-}: {
-  collapsed: boolean;
-  onToggle: () => void;
-}) {
-  const { theme } = useThemeStore();
-  const [hover, setHover] = useState(false);
-
-  return (
-    <button
-      onClick={onToggle}
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
-      title={collapsed ? "메뉴 열기" : "메뉴 접기"}
-      style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "8px",
-        borderRadius: theme.radius.sm,
-        border: "none",
-        background: hover ? theme.colors.sidebarHover : "transparent",
-        color: theme.colors.sidebarText,
-        cursor: "pointer",
-        transition: "background-color 0.2s ease",
-      }}
-    >
-      <svg
-        width="20"
-        height="20"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
-        <line x1="9" x2="9" y1="3" y2="21" />
-        {collapsed ? (
-          <path d="m14 9 3 3-3 3" />
-        ) : (
-          <path d="m16 15-3-3 3-3" />
-        )}
-      </svg>
-    </button>
-  );
-}
-
 function Sidebar({
+  appName,
+  appIcon,
   items,
   collapsed,
   onToggle,
   onLogout,
 }: {
+  appName: string;
+  appIcon: ReactNode;
   items: SidebarItem[];
   collapsed: boolean;
   onToggle: () => void;
   onLogout: () => void;
 }) {
   const { theme } = useThemeStore();
-
-  const width = collapsed ? "64px" : "220px";
+  const c = theme.colors;
+  const { pathname } = useLocation();
+  const activeLeaf = findActiveLeaf(pathname, items);
+  const width = collapsed ? theme.layout.sideNavCollapsedWidth : theme.layout.sideNavWidth;
 
   return (
     <aside
       style={{
         width,
         flexShrink: 0,
-        position: "sticky",
-        top: 0,
-        alignSelf: "flex-start",
-        height: "100vh",
-        backgroundColor: theme.colors.sidebarBackground,
-        color: theme.colors.sidebarText,
-        borderRight: `1px solid ${theme.colors.sidebarBorder}`,
+        height: "100%",
+        boxSizing: "border-box",
+        backgroundColor: c.sidebarBackground,
+        color: c.sidebarText,
         display: "flex",
         flexDirection: "column",
-        transition: "width 0.2s ease",
+        gap: "16px",
+        padding: "12px",
+        transition: "width 0.15s ease",
         overflow: "hidden",
       }}
     >
       <div
         style={{
-          padding: "0 8px",
-          borderBottom: `1px solid ${theme.colors.sidebarBorder}`,
           display: "flex",
           alignItems: "center",
-          justifyContent: collapsed ? "center" : "space-between",
-          gap: "4px",
-          height: "64px",
-          boxSizing: "border-box",
+          gap: "12px",
+          padding: collapsed ? "8px 0 4px" : "8px 0 4px 4px",
+          flexDirection: collapsed ? "column" : "row",
         }}
       >
-        {!collapsed && (
-          <a
-            href="/"
-            title="포털로 이동"
+        <a
+          href="/"
+          title={collapsed ? `${appName} — 포털로 가기` : "포털로 가기"}
+          style={{ display: "flex", alignItems: "center", gap: "12px", flex: collapsed ? "0 0 auto" : 1, minWidth: 0, textDecoration: "none", color: "inherit" }}
+        >
+          <span
             style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "12px",
-              color: theme.colors.sidebarText,
-              textDecoration: "none",
-              borderRadius: theme.radius.sm,
-              padding: "10px 12px",
-              transition: "background-color 0.2s ease",
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor =
-                theme.colors.sidebarHover;
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = "transparent";
+              flex: "0 0 36px",
+              width: "36px",
+              height: "36px",
+              borderRadius: theme.radius.lg,
+              background: c.appIconBackground,
+              color: c.appIconText,
+              display: "grid",
+              placeItems: "center",
             }}
           >
-            <svg
-              width="22"
-              height="22"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <rect x="3" y="3" width="7" height="7" />
-              <rect x="14" y="3" width="7" height="7" />
-              <rect x="3" y="14" width="7" height="7" />
-              <rect x="14" y="14" width="7" height="7" />
-            </svg>
-            <span
-              style={{
-                fontWeight: 700,
-                fontSize: theme.fontSize.xxl,
-              }}
-            >
-              IRMS
+            {appIcon}
+          </span>
+          {!collapsed && (
+            <span style={{ display: "flex", flexDirection: "column", lineHeight: 1.3, minWidth: 0 }}>
+              <small style={{ fontSize: theme.fontSize.sm, color: c.sidebarTextMuted }}>iRMS</small>
+              <strong style={{ fontSize: theme.fontSize.xl, fontWeight: 600, color: "#ffffff", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{appName}</strong>
             </span>
-          </a>
-        )}
-        <SidebarToggleButton collapsed={collapsed} onToggle={onToggle} />
+          )}
+        </a>
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-label={collapsed ? "메뉴 펼치기" : "메뉴 접기"}
+          title={collapsed ? "메뉴 펼치기" : "메뉴 접기"}
+          className="irms-nav"
+          style={{
+            width: "32px",
+            height: "32px",
+            flexShrink: 0,
+            border: "none",
+            background: "none",
+            borderRadius: theme.radius.md,
+            color: c.sidebarTextMuted,
+            display: "grid",
+            placeItems: "center",
+            cursor: "pointer",
+            padding: 0,
+          }}
+        >
+          <Icon name={collapsed ? "expand" : "collapse"} size={18} />
+        </button>
       </div>
 
       <nav
         data-guide="sidebar"
-        style={{
-          flex: 1,
-          padding: "12px 8px",
-          display: "flex",
-          flexDirection: "column",
-          gap: "4px",
-        }}
+        aria-label={`${appName} 메뉴`}
+        style={{ flex: 1, minHeight: 0, overflowY: "auto", overflowX: "hidden", display: "flex", flexDirection: "column", gap: "2px" }}
       >
         {items.map((item) =>
           isGroup(item) ? (
-            <SidebarNavGroup
-              key={item.label}
-              group={item}
-              collapsed={collapsed}
-            />
+            <SidebarNavGroup key={item.label} group={item} collapsed={collapsed} activeLeaf={activeLeaf} />
           ) : (
-            <SidebarNavItem key={item.to} item={item} collapsed={collapsed} />
+            <SidebarNavItem key={item.to} item={item} collapsed={collapsed} active={item === activeLeaf} />
           ),
         )}
       </nav>
 
-      <div
+      <button
+        type="button"
+        onClick={onLogout}
+        title={collapsed ? "로그아웃" : undefined}
+        className="irms-nav"
         style={{
-          padding: "0 8px",
-          borderTop: `1px solid ${theme.colors.sidebarBorder}`,
-          height: "48px",
-          display: "flex",
-          alignItems: "center",
-          flexShrink: 0,
+          ...navStyle(theme, false, collapsed, false),
+          width: "100%",
+          border: "none",
+          background: "transparent",
+          color: c.sidebarTextMuted,
+          cursor: "pointer",
+          fontFamily: theme.fontFamily,
         }}
       >
-        <SidebarLogoutButton collapsed={collapsed} onLogout={onLogout} />
-      </div>
+        <span style={{ display: "inline-flex", width: "20px", justifyContent: "center" }}>
+          <Icon name="logout" size={18} />
+        </span>
+        {!collapsed && <span>로그아웃</span>}
+      </button>
     </aside>
   );
 }
 
 export function AppLayout({
   title,
+  description,
+  icon,
   appName,
+  appIcon,
   sidebarItems = [],
   hideSidebar = false,
   version,
-  contentMaxWidth = "1400px",
+  contentMaxWidth,
   appMinWidth = "1180px",
   guide,
   children,
 }: AppLayoutProps) {
   const { theme } = useThemeStore();
+  const c = theme.colors;
   const { user, isAuthenticated, logout } = useAuthStore();
   const [collapsed, setCollapsed] = useState<boolean>(getInitialCollapsed);
   const { pathname } = useLocation();
   const activeGroup = findActiveGroup(pathname, sidebarItems);
+  const activeLeaf = findActiveLeaf(pathname, sidebarItems);
+  const resolvedAppIcon = appIcon ?? currentApp()?.icon ?? PORTAL_ICON;
+  const pageIcon = icon ?? activeLeaf?.icon ?? activeGroup?.icon ?? (hideSidebar ? resolvedAppIcon : <Icon name="page" size={18} />);
+  const heading = title || appName;
   // null = 닫힘, auto = 처음 와서 자동, manual = ? 로 엶
   const [guideOpen, setGuideOpen] = useState<null | "auto" | "manual">(null);
   const guideId = guide?.id;
   const userIdx = user?.sub;
+
+  useEffect(() => {
+    document.title = title ? `${title} - ${appName} · iRMS` : `${appName} · iRMS`;
+  }, [title, appName]);
 
   // 이 화면에 처음 왔으면 화면이 그려진 뒤 안내를 띄운다
   useEffect(() => {
@@ -1159,9 +1010,7 @@ export function AppLayout({
   // 헤더 설명은 ? 로 열었거나 아직 한 번도 안 봤을 때만 붙인다 (화면마다 반복하지 않게)
   const withHeader =
     guideOpen === "manual" || (guideOpen === "auto" && userIdx != null && !isGuideSeen(userIdx, HEADER_GUIDE_ID));
-  const guideSteps = guide
-    ? [...guide.steps, ...(withHeader ? HEADER_GUIDE_STEPS : []), HELP_GUIDE_STEP]
-    : [];
+  const guideSteps = guide ? [...guide.steps, ...(withHeader ? HEADER_GUIDE_STEPS : []), HELP_GUIDE_STEP] : [];
   const closeGuide = useCallback(
     (dontShowAgain: boolean) => {
       setGuideOpen(null);
@@ -1188,16 +1037,20 @@ export function AppLayout({
   return (
     <div
       style={{
-        minHeight: "100vh",
+        height: "100vh",
         minWidth: appMinWidth,
         display: "flex",
-        backgroundColor: theme.colors.pageBackground,
-        color: theme.colors.text,
+        backgroundColor: c.pageBackground,
+        color: c.text,
         fontFamily: theme.fontFamily,
+        fontSize: theme.fontSize.base,
       }}
     >
+      <GlobalStyle />
       {!hideSidebar && (
         <Sidebar
+          appName={appName}
+          appIcon={resolvedAppIcon}
           items={sidebarItems}
           collapsed={collapsed}
           onToggle={toggleCollapsed}
@@ -1205,83 +1058,55 @@ export function AppLayout({
         />
       )}
 
-      <div
-        style={{
-          flex: 1,
-          display: "flex",
-          flexDirection: "column",
-          minWidth: 0,
-        }}
-      >
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0, height: "100%" }}>
         <header
           style={{
-            position: "sticky",
-            top: 0,
+            flex: `0 0 ${LAYOUT.HEADER_H}px`,
             zIndex: 10,
-            backgroundColor: theme.colors.primary,
-            color: theme.colors.primaryText,
+            backgroundColor: c.headerBackground,
+            borderBottom: `1px solid ${c.border}`,
             padding: "0 24px",
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
-            height: "64px",
-            flexShrink: 0,
+            gap: "16px",
+            boxSizing: "border-box",
           }}
         >
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "12px",
-              userSelect: "none",
-            }}
-          >
-            <span style={{ fontWeight: 700, fontSize: theme.fontSize.xxl }}>
-              {appName}
+          <div style={{ display: "flex", alignItems: "center", gap: "12px", minWidth: 0 }}>
+            <span
+              aria-hidden
+              style={{
+                flex: "0 0 36px",
+                height: "36px",
+                borderRadius: theme.radius.lg,
+                background: hideSidebar ? c.appIconBackground : c.primarySoft,
+                color: hideSidebar ? c.appIconText : c.primarySoftText,
+                display: "grid",
+                placeItems: "center",
+              }}
+            >
+              {pageIcon}
             </span>
-            {activeGroup && (
-              <>
-                <span
-                  style={{
-                    opacity: 0.4,
-                    fontWeight: 300,
-                    fontSize: theme.fontSize.xxl,
-                  }}
-                >
-                  |
+            <div style={{ display: "flex", flexDirection: "column", lineHeight: 1.35, minWidth: 0 }}>
+              <h1 style={{ margin: 0, fontSize: theme.fontSize.xl, fontWeight: 600, color: c.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                {hideSidebar && title && <span style={{ color: c.textMuted, fontWeight: 500 }}>{appName} › </span>}
+                {activeGroup && title && <span style={{ color: c.textMuted, fontWeight: 500 }}>{activeGroup.label} › </span>}
+                {heading}
+              </h1>
+              {description && (
+                <span style={{ fontSize: theme.fontSize.sm, color: c.textSecondary, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                  {description}
                 </span>
-                <span style={{ fontSize: theme.fontSize.xxl, fontWeight: 400 }}>
-                  {activeGroup.label}
-                </span>
-              </>
-            )}
-            {title && (
-              <>
-                <span
-                  style={{
-                    opacity: 0.4,
-                    fontWeight: 300,
-                    fontSize: theme.fontSize.xxl,
-                  }}
-                >
-                  |
-                </span>
-                <span style={{ fontSize: theme.fontSize.xxl, fontWeight: 400 }}>
-                  {title}
-                </span>
-              </>
-            )}
+              )}
+            </div>
           </div>
           {isAuthenticated && user && (
-            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "4px", flexShrink: 0 }}>
               {guide && (
                 <span data-guide="header-help" style={{ display: "inline-flex" }}>
                   <HeaderIconButton onClick={() => setGuideOpen("manual")} tooltip="사용 안내">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <circle cx="12" cy="12" r="10" />
-                      <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
-                      <path d="M12 17h.01" />
-                    </svg>
+                    <Icon name="help" size={18} />
                   </HeaderIconButton>
                 </span>
               )}
@@ -1290,16 +1115,6 @@ export function AppLayout({
                 <NotificationBell />
               </span>
               <ThemeToggle />
-              <span
-                style={{
-                  opacity: 0.3,
-                  fontWeight: 300,
-                  fontSize: theme.fontSize.xxl,
-                  margin: "0 4px",
-                }}
-              >
-                |
-              </span>
               <ProfileMenu user={user} />
             </div>
           )}
@@ -1308,10 +1123,12 @@ export function AppLayout({
         <main
           style={{
             flex: 1,
+            minHeight: 0,
+            overflow: "auto",
             display: "flex",
             flexDirection: "column",
             padding: "24px",
-            maxWidth: contentMaxWidth,
+            maxWidth: contentMaxWidth ?? theme.layout.contentMaxWidth,
             width: "100%",
             boxSizing: "border-box",
           }}
@@ -1321,44 +1138,23 @@ export function AppLayout({
 
         <footer
           style={{
+            flex: `0 0 ${LAYOUT.FOOTER_H}px`,
             padding: "0 24px",
-            backgroundColor: theme.colors.surface,
-            borderTop: `1px solid ${theme.colors.border}`,
+            borderTop: `1px solid ${c.border}`,
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
             fontSize: theme.fontSize.sm,
-            height: "48px",
-            flexShrink: 0,
+            color: c.textSecondary,
+            boxSizing: "border-box",
             userSelect: "none",
           }}
         >
-          <span style={{ color: theme.colors.textMuted }}>
-            iRMS - ISARC Resource Management System
+          <span>iRMS · ISARC Resource Management System</span>
+          <span style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+            <span>Engine Team</span>
+            {version && <span style={{ fontVariantNumeric: "tabular-nums" }}>v{version}</span>}
           </span>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "12px",
-              color: theme.colors.textMuted,
-            }}
-          >
-            {version && (
-              <>
-                <span style={{ fontStyle: "italic", opacity: 0.7 }}>
-                  Version {version}
-                </span>
-                <span style={{ color: theme.colors.border }}>|</span>
-              </>
-            )}
-            <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
-              <span style={{ fontWeight: 300 }}>Powered by</span>
-              <span style={{ fontWeight: 500, color: theme.colors.text }}>
-                Engine Team
-              </span>
-            </div>
-          </div>
         </footer>
       </div>
       {guideOpen && guideSteps.length > 0 && (
