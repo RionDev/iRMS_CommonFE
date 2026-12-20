@@ -75,7 +75,7 @@ export function BaseTable<T>({
   const tdStyle: CSSProperties = {
     height: `${TABLE_ROW_H}px`,
     padding: "0 16px",
-    background: c.surface,
+    // 바탕색은 주지 않는다 — 카드 바탕이 비치고, 줄 올림 · 선택(GlobalStyle .irms-row)의 연한 파랑이 먹는다 (인라인 바탕은 그 규칙을 덮는다)
     borderBottom: `1px solid ${c.borderSubtle}`,
     whiteSpace: "nowrap",
     boxSizing: "border-box",
