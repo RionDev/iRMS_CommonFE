@@ -10,6 +10,7 @@ import {
   formatUsage,
   openapiDocsUrl,
 } from "../utils/apiKeyFormat";
+import { ApiScopePicker } from "./ApiScopePicker";
 import { Button } from "./Button";
 import { Modal } from "./Modal";
 import { Chip, StatusBadge } from "./StatusBadge";
@@ -430,12 +431,12 @@ export function ApiKeyModal({
         <Button type="submit" disabled={atMax || creating || !name.trim() || picked.length === 0} style={{ height: "36px" }}>
           만들기
         </Button>
-        <ScopePicker choices={choices} picked={picked} onChange={setPicked} disabled={atMax} loading={loading} />
+        <ApiScopePicker choices={choices} picked={picked} onChange={setPicked} disabled={atMax} loading={loading} style={{ flexBasis: "100%", margin: "4px 0 0" }} />
         <UnlimitedCheck checked={unlimited} onChange={setUnlimited} disabled={atMax} />
       </form>
       {!atMax && (
         <p style={{ ...muted, margin: "6px 0 0" }}>
-          이름과 쓸 수 있는 API 를 하나 이상 고르면 만들기가 켜집니다. 쓸 수 있는 API 는 만든 뒤 바꿀 수 없습니다(바꾸려면 새 키를 만들고 옛 키는 무효화). 만든 키는 목록의 "복사" 로 언제든 다시 복사합니다.
+          이름과 쓸 수 있는 API 를 하나 이상 고르면 만들기가 켜집니다. 만든 뒤 쓸 수 있는 API 를 바꾸려면 관리자에게 요청하세요. 만든 키는 목록의 "복사" 로 언제든 다시 복사합니다.
         </p>
       )}
       {atMax && (
@@ -457,117 +458,6 @@ function scopeText(k: ApiKeyItem): string {
   if (k.endpoints_all) return "전체 API";
   const names = k.endpoints ?? [];
   return names.length ? names.join(" · ") : "쓸 수 있는 API 없음";
-}
-
-/**
- * 새 키 "쓸 수 있는 API" — 묶음(샘플 · 패턴)별 한 줄, 묶음마다 "전체".
- * 보이는 것은 BE 가 거른 것(켜져 있고 내 역할 · 팀으로 쓸 수 있는 것)뿐이다.
- */
-function ScopePicker({
-  choices,
-  picked,
-  onChange,
-  disabled,
-  loading,
-}: {
-  choices: ApiEndpointChoice[];
-  picked: string[];
-  onChange: (keys: string[]) => void;
-  disabled: boolean;
-  loading: boolean;
-}) {
-  const { theme } = useThemeStore();
-  const groups: { name: string; items: ApiEndpointChoice[] }[] = [];
-  for (const c of choices) {
-    const g = groups.find((x) => x.name === c.group);
-    if (g) g.items.push(c);
-    else groups.push({ name: c.group, items: [c] });
-  }
-  const toggle = (keys: string[], on: boolean) =>
-    onChange(on ? [...picked, ...keys.filter((k) => !picked.includes(k))] : picked.filter((k) => !keys.includes(k)));
-  const label: CSSProperties = {
-    display: "inline-flex",
-    alignItems: "center",
-    gap: "6px",
-    fontSize: theme.fontSize.sm,
-    color: theme.colors.text,
-    cursor: disabled ? "default" : "pointer",
-    whiteSpace: "nowrap",
-  };
-  return (
-    <fieldset
-      aria-label="쓸 수 있는 API"
-      disabled={disabled}
-      style={{ flexBasis: "100%", margin: "4px 0 0", padding: 0, minWidth: 0, border: `1px solid ${theme.colors.border}`, borderRadius: theme.radius.md }}
-    >
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          height: "36px",
-          padding: "0 12px",
-          background: theme.colors.tableHead,
-          borderBottom: groups.length ? `1px solid ${theme.colors.border}` : "none",
-          fontSize: theme.fontSize.sm,
-          fontWeight: 600,
-          color: theme.colors.textSecondary,
-        }}
-      >
-        쓸 수 있는 API
-        <span style={{ flex: 1 }} />
-        <span style={{ fontWeight: 400, color: theme.colors.textMuted }}>
-          {picked.length ? `${picked.length}개 고름` : "하나 이상 고르세요"}
-        </span>
-      </div>
-      {!loading && groups.length === 0 && (
-        <p style={{ margin: 0, padding: "10px 12px", fontSize: theme.fontSize.sm, color: theme.colors.textMuted }}>
-          지금 내 권한으로 쓸 수 있는 공개 API 가 없습니다.
-        </p>
-      )}
-      {groups.map((g, i) => {
-        const keys = g.items.map((c) => c.key);
-        const all = keys.every((k) => picked.includes(k));
-        const some = !all && keys.some((k) => picked.includes(k));
-        return (
-          <div
-            key={g.name}
-            role="group"
-            aria-label={g.name}
-            style={{
-              display: "grid",
-              gridTemplateColumns: "72px 1fr",
-              alignItems: "center",
-              minHeight: "44px",
-              padding: "6px 12px",
-              borderTop: i ? `1px solid ${theme.colors.border}` : "none",
-            }}
-          >
-            <b style={{ fontSize: theme.fontSize.sm, fontWeight: 600, color: theme.colors.text }}>{g.name}</b>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 20px" }}>
-              <label style={{ ...label, color: theme.colors.textMuted }}>
-                <input
-                  type="checkbox"
-                  aria-label={`${g.name} 전체`}
-                  checked={all}
-                  ref={(el) => {
-                    if (el) el.indeterminate = some;
-                  }}
-                  onChange={(e) => toggle(keys, e.target.checked)}
-                />
-                전체
-              </label>
-              {g.items.map((c) => (
-                <label key={c.key} style={label}>
-                  <input type="checkbox" checked={picked.includes(c.key)} onChange={(e) => toggle([c.key], e.target.checked)} />
-                  {c.name}
-                </label>
-              ))}
-            </div>
-          </div>
-        );
-      })}
-    </fieldset>
-  );
 }
 
 const UNLIMITED_HELP =

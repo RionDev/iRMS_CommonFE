@@ -34,6 +34,7 @@
 | `HeaderIconButton`    | `components/HeaderIconButton.tsx`  | 머리 띠(흰 바탕) 아이콘 버튼 36px (`tooltip` 이 title · aria-label, `expanded?`, `dot?`) |
 | `Modal`               | `components/Modal.tsx`             | `isOpen`, `onClose`, `title`, `icon?`(제목 앞), `children`, `maxWidth?`(기본 480), `staticBackdrop?` |
 | `ApiKeyModal`         | `components/ApiKeyModal.tsx`       | 내 API 키 목록·생성(전문 1회 표시)·무효화 모달. 프로필 메뉴 "API 키 관리" 가 연다.            |
+| `ApiScopePicker`      | `components/ApiScopePicker.tsx`    | 공개 API 키 "쓸 수 있는 API" 고르기(묶음별 한 줄 · 묶음 전체 · note 꼬리표). 새 키 창 · 관리자 키 범위 창 |
 | `CertGuideModal`      | `components/CertGuideModal.tsx`    | 사내 CA 인증서 받기 · 지문 · OS별(Windows/macOS/Linux) 설치 안내 모달. 프로필 메뉴 "인증서 설치" · 로그인 화면 링크가 연다(로그인 없이). 파일은 포털 정적 `/ca/irms-ca.crt` (`CA_CERT_URL`) |
 | `Pagination`          | `components/Pagination.tsx`        | 쪽 넘김 줄 48px — 왼쪽 총 건수(`summary?`), 가운데 `‹ 3 / 25 ›`, 오른쪽 `extra?`. `total=0` 이어도 자리 유지 |
 | `SearchBar`           | `components/SearchBar.tsx`         | 검색 줄 56px `[조건] [검색] [초기화] … [actions]`. `inCard` 면 표 카드 맨 위. `onSearch`, `onReset?`, `actions?` |
@@ -97,7 +98,7 @@
 | `ApiKeyItem`     | `types/apiKey.ts`          | 키 목록 항목 (`key_prefix`, `usage_today` 등, 전문 없음)      |
 | `ApiKeyLimits`   | `types/apiKey.ts`          | `per_minute`, `per_day`, `max_active`, `unlimited_allowed`, `search_max_results` |
 | `ApiKeyListResponse` | `types/apiKey.ts`      | `limits`(역할별), `api_keys[]` (`revoked_by_admin` · `endpoints` 포함), `endpoints`(고를 수 있는 API) |
-| `ApiEndpointChoice` | `types/apiKey.ts`       | 새 키에서 고를 수 있는 공개 API `{ key, name, group }`        |
+| `ApiEndpointChoice` | `types/apiKey.ts`       | 고를 수 있는 공개 API `{ key, name, group, note? }`           |
 | `CreateApiKeyRequest` | `types/apiKey.ts`     | `name`, `expires_in_days?`, `unlimited?`, `endpoints`(쓸 수 있는 API, 하나 이상) |
 | `CreateApiKeyResponse` | `types/apiKey.ts`    | 생성 응답. `key` 전문은 여기서만                             |
 | `AppInfo`        | `stores/appsStore.ts`      | `{ idx, path, name }` — 앱 정보 타입                         |

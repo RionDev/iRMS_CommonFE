@@ -27,6 +27,8 @@ export interface ApiEndpointChoice {
   name: string;
   /** 화면 묶음 (샘플 · 패턴 등) */
   group: string;
+  /** 이름 뒤 회색 꼬리표 (관리자 범위 바꾸기: "꺼짐" · "권한 밖") */
+  note?: string | null;
 }
 
 /** 현재 한도 (요청자 역할 기준, BE 환경변수 값). 하드코딩하지 말고 이 값을 표시한다. */
