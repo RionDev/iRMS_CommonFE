@@ -230,8 +230,9 @@ const APP_NAV: AppNavItem[] = [
     href: "/library/",
     icon: (
       <svg {...APP_NAV_ICON_PROPS}>
-        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+        <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+        <path d="M8 7h8" />
+        <path d="M8 11h6" />
       </svg>
     ),
   },
@@ -247,7 +248,7 @@ const APP_NAV: AppNavItem[] = [
     ),
   },
   {
-    label: "관리자",
+    label: "관리자 설정",
     href: "/admin/",
     icon: (
       <svg {...APP_NAV_ICON_PROPS}>
@@ -309,63 +310,72 @@ export function ChangePasswordModal({
     }
   };
 
+  const c = theme.colors;
+  const box = (tone: "danger" | "success", text: string) => (
+    <div
+      role={tone === "danger" ? "alert" : "status"}
+      style={{
+        padding: "10px 12px",
+        marginBottom: "16px",
+        borderRadius: theme.radius.md,
+        border: `1px solid ${tone === "danger" ? c.dangerSoftBorder : c.success}`,
+        background: tone === "danger" ? c.dangerSoft : c.successSoft,
+        color: tone === "danger" ? c.dangerSoftText : c.successSoftText,
+        fontSize: theme.fontSize.base,
+      }}
+    >
+      {text}
+    </div>
+  );
+  const actions = (children: ReactNode) => (
+    <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px", marginTop: "20px" }}>{children}</div>
+  );
+
   return (
     <Modal isOpen={isOpen} onClose={handleClose} title="비밀번호 변경">
       {success ? (
         <>
-          <p
-            style={{
-              color: theme.colors.success,
-              fontSize: theme.fontSize.base,
-              margin: "8px 0 16px",
-            }}
-          >
-            비밀번호가 변경되었습니다.
-          </p>
-          <Button type="button" onClick={handleClose} style={{ width: "100%" }}>
-            확인
-          </Button>
-        </>
-      ) : (
-        <>
-          <form onSubmit={handleSubmit}>
-            <Input
-              label="현재 비밀번호"
-              type="password"
-              value={currentPassword}
-              onChange={(e) => setCurrentPassword(e.target.value)}
-              required
-            />
-            <Input
-              label="새 비밀번호"
-              type="password"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              required
-            />
-            <Input
-              label="새 비밀번호 확인"
-              type="password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              required
-            />
-            <Button type="submit" style={{ width: "100%", marginTop: "8px" }}>
-              변경하기
-            </Button>
-          </form>
-          {error && (
-            <p
-              style={{
-                color: theme.colors.danger,
-                marginTop: "12px",
-                fontSize: theme.fontSize.base,
-              }}
-            >
-              {error}
-            </p>
+          {box("success", "비밀번호가 변경되었습니다.")}
+          {actions(
+            <Button type="button" onClick={handleClose} autoFocus>
+              확인
+            </Button>,
           )}
         </>
+      ) : (
+        <form onSubmit={handleSubmit}>
+          {error && box("danger", error)}
+          <Input
+            label="현재 비밀번호"
+            type="password"
+            value={currentPassword}
+            onChange={(e) => setCurrentPassword(e.target.value)}
+            required
+            autoFocus
+          />
+          <Input
+            label="새 비밀번호"
+            type="password"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            required
+          />
+          <Input
+            label="새 비밀번호 확인"
+            type="password"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            required
+          />
+          {actions(
+            <>
+              <Button type="button" variant="secondary" onClick={handleClose}>
+                취소
+              </Button>
+              <Button type="submit">변경하기</Button>
+            </>,
+          )}
+        </form>
       )}
     </Modal>
   );
@@ -513,10 +523,11 @@ function AppLauncher() {
         >
           <a
             href="/"
-            className="irms-menu-item"
-            style={launcherTile(theme, false)}
+            aria-current={here ? undefined : "page"}
+            className={here ? "irms-menu-item" : undefined}
+            style={launcherTile(theme, !here)}
           >
-            <span style={launcherIcon(theme, false)}>{PORTAL_ICON}</span>
+            <span style={launcherIcon(theme, !here)}>{PORTAL_ICON}</span>
             포털
           </a>
           {visibleApps.map((app) => {
@@ -701,6 +712,7 @@ function ProfileMenu({
                 setCertModalOpen(true);
               }}
             />
+            <div role="separator" style={{ height: "1px", background: theme.colors.border, margin: "4px 8px" }} />
             <ProfileMenuButton
               icon={logoutIcon}
               label="로그아웃"

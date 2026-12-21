@@ -3,20 +3,23 @@ import { getInbox, getNoticeDetail, markRead } from "../services/notificationSer
 import { useThemeStore } from "../stores/themeStore";
 import type { Inbox, InboxItem, InboxItemType, NoticeDetail } from "../types/notification";
 import { ApiKeyModal } from "./ApiKeyModal";
+import { Button } from "./Button";
 import { HeaderIconButton } from "./HeaderIconButton";
 import { Icon } from "./Icon";
 import { NoticeDetailModal } from "./NoticeDetailModal";
+import { Chip } from "./StatusBadge";
 
 /** 새 알림 확인 주기 10초 — 창이 다시 활성화될 때도 확인한다 */
 const POLL_MS = 10_000;
 /** 창 활성화(focus) 조회는 마지막 조회 뒤 이 시간이 지났을 때만 */
 const FOCUS_MIN_GAP_MS = 10_000;
 
-const BADGE: Record<InboxItemType, string> = {
-  notice: "[공지]",
-  update: "[업데이트]",
-  key: "[키]",
-  signup: "[가입]",
+/** 줄 앞 종류 — 회색 꼬리표 (색은 상태에만) */
+const KIND: Record<InboxItemType, string> = {
+  notice: "공지",
+  update: "업데이트",
+  key: "키",
+  signup: "가입",
 };
 
 /** "방금" · "N분 전" · "N시간 전" · "어제" · "N일 전" */
@@ -173,26 +176,25 @@ export function NotificationBell() {
               display: "flex",
               justifyContent: "space-between",
               alignItems: "center",
-              padding: "10px 14px",
+              height: "44px",
+              flex: "none",
+              padding: "0 8px 0 14px",
+              boxSizing: "border-box",
               borderBottom: `1px solid ${theme.colors.border}`,
               fontWeight: 600,
             }}
           >
             <span>알림</span>
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="sm"
               onClick={() => read(inbox.items.filter((i) => !i.action).map((i) => i.key))}
               disabled={unreadNotices.length === 0}
-              style={{
-                background: "none",
-                border: "none",
-                color: unreadNotices.length === 0 ? theme.colors.textMuted : theme.colors.primary,
-                cursor: unreadNotices.length === 0 ? "default" : "pointer",
-                fontSize: theme.fontSize.sm,
-              }}
+              title={unreadNotices.length === 0 ? "읽을 공지 · 업데이트가 없습니다" : undefined}
             >
               모두 읽음
-            </button>
+            </Button>
           </div>
           <div style={{ overflowY: "auto" }}>
             {inbox.items.length === 0 ? (
@@ -209,8 +211,10 @@ export function NotificationBell() {
                     display: "flex",
                     width: "100%",
                     gap: "8px",
-                    alignItems: "baseline",
-                    padding: "10px 14px",
+                    alignItems: "center",
+                    height: "40px",
+                    padding: "0 14px",
+                    boxSizing: "border-box",
                     background: "none",
                     border: "none",
                     borderBottom: `1px solid ${theme.colors.border}`,
@@ -219,10 +223,12 @@ export function NotificationBell() {
                     textAlign: "left",
                     cursor: "pointer",
                     fontSize: theme.fontSize.sm,
+                    fontFamily: theme.fontFamily,
                   }}
                 >
-                  <span style={{ width: "6px", flexShrink: 0, color: theme.colors.danger }}>{item.read ? "" : "●"}</span>
-                  <span style={{ flexShrink: 0, color: theme.colors.textMuted, fontWeight: 400 }}>{BADGE[item.type]}</span>
+                  <span style={{ flexShrink: 0, fontWeight: 400, display: "inline-flex" }}>
+                    <Chip>{KIND[item.type]}</Chip>
+                  </span>
                   <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {itemTitle(item)}
                   </span>

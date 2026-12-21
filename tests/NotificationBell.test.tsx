@@ -71,8 +71,8 @@ describe("NotificationBell", () => {
     await screen.findByTestId("notification-dot");
     fireEvent.click(screen.getByRole("button", { name: "알림" }));
     expect(await screen.findByText("샘플 · 통계 메뉴 추가")).toBeInTheDocument();
-    expect(screen.getByText("[업데이트]")).toBeInTheDocument();
-    expect(screen.getByText("[키]")).toBeInTheDocument();
+    expect(screen.getByText("업데이트")).toBeInTheDocument();
+    expect(screen.getByText("키")).toBeInTheDocument();
   });
 
   it("mark all sends only notice keys (action items stay until handled)", async () => {

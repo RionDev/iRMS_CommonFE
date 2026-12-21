@@ -109,14 +109,14 @@ export function CertGuideModal({ isOpen, onClose }: { isOpen: boolean; onClose: 
           background: c.surfaceMuted,
           border: `1px solid ${c.border}`,
           borderRadius: theme.radius.sm,
-          overflowX: "auto",
-          whiteSpace: "nowrap",
+          whiteSpace: "pre-wrap",
+          wordBreak: "break-all",
           color: c.text,
         }}
       >
         {text}
       </code>
-      <Button type="button" variant="secondary" onClick={() => void copy(text)} style={{ padding: "0 12px", whiteSpace: "nowrap" }}>
+      <Button type="button" variant="secondary" onClick={() => void copy(text)} style={{ padding: "0 12px", whiteSpace: "nowrap", alignSelf: "flex-start" }}>
         {copied === text ? "복사됨" : "복사"}
       </Button>
     </div>

@@ -11,8 +11,8 @@ import {
   openapiDocsUrl,
 } from "../utils/apiKeyFormat";
 import { Button } from "./Button";
-import { Input } from "./Input";
 import { Modal } from "./Modal";
+import { Chip, StatusBadge } from "./StatusBadge";
 
 /**
  * 내 API 키 관리 모달 — 목록·생성·무효화.
@@ -153,26 +153,32 @@ export function ApiKeyModal({
   const expiryOptions = expiryOptionsFor(limits?.unlimited_allowed ?? false);
   const muted: CSSProperties = { color: theme.colors.textMuted, fontSize: theme.fontSize.sm };
   const cell: CSSProperties = {
-    padding: "6px 8px",
+    height: "40px",
+    padding: "0 10px",
     borderBottom: `1px solid ${theme.colors.border}`,
     fontSize: theme.fontSize.sm,
     whiteSpace: "nowrap",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    boxSizing: "border-box",
   };
+  const num: CSSProperties = { textAlign: "right", fontVariantNumeric: "tabular-nums" };
   const mono: CSSProperties = { fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace" };
-  const chip: CSSProperties = {
-    display: "inline-block",
-    marginLeft: "6px",
-    padding: "1px 8px",
-    borderRadius: "999px",
-    fontSize: theme.fontSize.sm,
-    lineHeight: 1.6,
-    color: theme.colors.primary,
-    // 토큰 hex 에 알파(약 12%)를 붙여 옅은 배경 (라이트 · 다크 공통)
-    backgroundColor: `${theme.colors.primary}1f`,
+  const field: CSSProperties = {
+    height: "36px",
+    padding: "0 10px",
+    border: `1px solid ${theme.colors.border}`,
+    borderRadius: theme.radius.md,
+    background: theme.colors.surface,
+    color: theme.colors.text,
+    fontSize: theme.fontSize.base,
+    fontFamily: theme.fontFamily,
+    boxSizing: "border-box",
+    width: "100%",
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={handleClose} title="API 키 관리" maxWidth={760}>
+    <Modal isOpen={isOpen} onClose={handleClose} title="API 키 관리" maxWidth={840}>
       <p style={{ ...muted, margin: "0 0 4px" }}>
         키는 공개 API 에서 씁니다.{" "}
         <a href={openapiDocsUrl(base)} target="_blank" rel="noreferrer" style={{ color: theme.colors.primary }}>
@@ -241,12 +247,30 @@ export function ApiKeyModal({
         </div>
       )}
 
-      <div style={{ overflowX: "auto", marginBottom: "16px" }}>
-        <table style={{ width: "100%", borderCollapse: "collapse", color: theme.colors.text }}>
+      <div style={{ overflowX: "auto", marginBottom: "16px", border: `1px solid ${theme.colors.border}`, borderRadius: theme.radius.md }}>
+        <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed", color: theme.colors.text }}>
+          <colgroup>
+            <col />
+            <col style={{ width: "128px" }} />
+            <col style={{ width: "122px" }} />
+            <col style={{ width: "92px" }} />
+            <col style={{ width: "100px" }} />
+            <col style={{ width: "150px" }} />
+          </colgroup>
           <thead>
             <tr>
               {["이름", "키", "만료", "오늘 사용량", "마지막 사용", ""].map((h, i) => (
-                <th key={i} style={{ ...cell, textAlign: "left", color: theme.colors.textMuted }}>
+                <th
+                  key={i}
+                  style={{
+                    ...cell,
+                    height: "36px",
+                    ...(i === 3 ? num : { textAlign: "left" }),
+                    background: theme.colors.tableHead,
+                    color: theme.colors.textSecondary,
+                    fontWeight: 600,
+                  }}
+                >
                   {h}
                 </th>
               ))}
@@ -267,33 +291,35 @@ export function ApiKeyModal({
               keys.map((k) => (
                 <Fragment key={k.idx}>
                 <tr>
-                  <td style={cell}>
-                    {k.name}
-                    {k.unlimited && <span style={chip}>무제한</span>}
+                  <td style={cell} title={k.name}>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: "6px", maxWidth: "100%" }}>
+                      <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{k.name}</span>
+                      {k.unlimited && <Chip>무제한</Chip>}
+                    </span>
                   </td>
-                  <td style={{ ...cell, ...mono }}>{k.key_prefix}…</td>
+                  <td style={{ ...cell, ...mono }} title={`${k.key_prefix}…`}>{k.key_prefix}…</td>
                   <td style={cell}>
                     {k.revoked_by_admin ? (
-                      <span style={{ color: theme.colors.danger }}>관리자가 폐기</span>
+                      <StatusBadge tone="danger">관리자가 폐기</StatusBadge>
                     ) : (
                       formatDate(k.expires_at, "무기한")
                     )}
                   </td>
-                  <td style={cell}>
+                  <td style={{ ...cell, ...num }}>
                     {k.unlimited
                       ? k.usage_today.toLocaleString("ko-KR")
                       : limits
                         ? formatUsage(k.usage_today, limits.per_day)
                         : k.usage_today}
                   </td>
-                  <td style={cell}>{formatDate(k.last_used_at)}</td>
+                  <td style={{ ...cell, color: theme.colors.textSecondary }}>{formatDate(k.last_used_at)}</td>
                   <td style={{ ...cell, textAlign: "right" }}>
                     <div style={{ display: "inline-flex", gap: "6px" }}>
                       {k.copyable && !k.revoked_by_admin && (
                         <Button
                           type="button"
                           variant="secondary"
-                          style={{ padding: "4px 10px", fontSize: theme.fontSize.sm }}
+                          size="sm"
                           onClick={() => void handleCopyKey(k.idx)}
                           title="키 전문을 클립보드에 복사"
                         >
@@ -303,7 +329,7 @@ export function ApiKeyModal({
                       <Button
                         type="button"
                         variant="secondary"
-                        style={{ padding: "4px 10px", fontSize: theme.fontSize.sm }}
+                        size="sm"
                         onClick={() =>
                           k.revoked_by_admin
                             ? void handleRevoke(k.idx)
@@ -317,30 +343,16 @@ export function ApiKeyModal({
                 </tr>
                 {confirmIdx === k.idx && (
                   <tr>
-                    <td colSpan={6} style={{ ...cell, whiteSpace: "normal", background: theme.colors.surfaceMuted }}>
+                    <td colSpan={6} style={{ ...cell, height: "auto", padding: "8px 10px", whiteSpace: "normal", background: theme.colors.surfaceMuted }}>
                       <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
                         <span style={{ flex: 1, color: theme.colors.text }}>
                           "{k.name}" 키를 무효화하면 이 키로 호출하는 프로그램이 바로 막히고, 되돌릴 수 없습니다.
                         </span>
-                        <Button
-                          type="button"
-                          style={{
-                            padding: "4px 10px",
-                            fontSize: theme.fontSize.sm,
-                            background: theme.colors.danger,
-                            borderColor: theme.colors.danger,
-                          }}
-                          onClick={() => void handleRevoke(k.idx)}
-                        >
-                          무효화
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          style={{ padding: "4px 10px", fontSize: theme.fontSize.sm }}
-                          onClick={() => setConfirmIdx(null)}
-                        >
+                        <Button type="button" variant="secondary" size="sm" onClick={() => setConfirmIdx(null)} autoFocus>
                           취소
+                        </Button>
+                        <Button type="button" variant="danger" size="sm" onClick={() => void handleRevoke(k.idx)}>
+                          무효화
                         </Button>
                       </div>
                     </td>
@@ -352,54 +364,61 @@ export function ApiKeyModal({
         </table>
       </div>
 
+      {error && (
+        <div
+          role="alert"
+          style={{
+            padding: "10px 12px",
+            marginBottom: "12px",
+            borderRadius: theme.radius.md,
+            border: `1px solid ${theme.colors.dangerSoftBorder}`,
+            background: theme.colors.dangerSoft,
+            color: theme.colors.dangerSoftText,
+            fontSize: theme.fontSize.base,
+          }}
+        >
+          {error}
+        </div>
+      )}
       <form onSubmit={handleCreate} style={{ display: "flex", gap: "8px", alignItems: "flex-end", flexWrap: "wrap" }}>
-        <div style={{ flex: 1 }}>
-          <Input
-            label="새 키 이름"
+        <label style={{ flex: "1 1 240px", display: "flex", flexDirection: "column", gap: "4px", fontSize: theme.fontSize.sm, color: theme.colors.textSecondary }}>
+          새 키 이름
+          <input
             value={name}
             maxLength={100}
             placeholder="예: 샘플 수집 스크립트"
             onChange={(e) => setName(e.target.value)}
             disabled={atMax}
             required
+            style={field}
           />
-        </div>
-        <div style={{ marginBottom: "12px" }}>
-          <label style={{ display: "block", marginBottom: "4px", fontSize: theme.fontSize.base, color: theme.colors.text }}>
-            만료
-          </label>
-          <select
-            value={expiryIdx}
-            onChange={(e) => setExpiryIdx(Number(e.target.value))}
-            disabled={atMax}
-            style={{
-              padding: "8px",
-              border: `1px solid ${theme.colors.border}`,
-              borderRadius: theme.radius.sm,
-              background: theme.colors.surface,
-              color: theme.colors.text,
-              fontSize: theme.fontSize.base,
-              fontFamily: theme.fontFamily,
-            }}
-          >
+        </label>
+        <label style={{ flex: "0 0 120px", display: "flex", flexDirection: "column", gap: "4px", fontSize: theme.fontSize.sm, color: theme.colors.textSecondary }}>
+          만료
+          <select value={expiryIdx} onChange={(e) => setExpiryIdx(Number(e.target.value))} disabled={atMax} style={field}>
             {expiryOptions.map((o, i) => (
               <option key={o.label} value={i}>{o.label}</option>
             ))}
           </select>
-        </div>
-        <UnlimitedCheck checked={unlimited} onChange={setUnlimited} disabled={atMax} />
-        <Button type="submit" disabled={atMax || creating || !name.trim()} style={{ marginBottom: "12px" }}>
+        </label>
+        <Button type="submit" disabled={atMax || creating || !name.trim()} style={{ height: "36px" }}>
           만들기
         </Button>
+        <UnlimitedCheck checked={unlimited} onChange={setUnlimited} disabled={atMax} />
       </form>
+      {!atMax && (
+        <p style={{ ...muted, margin: "6px 0 0" }}>이름을 넣으면 만들기가 켜집니다. 만든 키는 목록의 "복사" 로 언제든 다시 복사합니다.</p>
+      )}
       {atMax && (
         <p style={{ ...muted, margin: "0 0 8px" }}>
           활성 키가 {limits?.max_active}개입니다. 새로 만들려면 쓰지 않는 키를 무효화하세요.
         </p>
       )}
-      {error && (
-        <p style={{ color: theme.colors.danger, margin: "8px 0 0", fontSize: theme.fontSize.base }}>{error}</p>
-      )}
+      <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "20px" }}>
+        <Button type="button" variant="secondary" onClick={handleClose}>
+          닫기
+        </Button>
+      </div>
     </Modal>
   );
 }
@@ -427,7 +446,7 @@ function UnlimitedCheck({
     <div
       style={{
         flexBasis: "100%",
-        marginBottom: "12px",
+        marginTop: "4px",
         padding: "10px 12px",
         border: `1px solid ${theme.colors.primary}66`,
         background: `${theme.colors.primary}14`,
