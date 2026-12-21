@@ -2,7 +2,7 @@ import { type CSSProperties, type FormEvent, Fragment, useCallback, useEffect, u
 import { createApiKey, listApiKeys, revealApiKey, revokeApiKey } from "../services/apiKeyService";
 import { useFeatures } from "../hooks/useFeatures";
 import { useThemeStore } from "../stores/themeStore";
-import type { ApiKeyItem, ApiKeyLimits, CreateApiKeyResponse } from "../types/apiKey";
+import type { ApiEndpointChoice, ApiKeyItem, ApiKeyLimits, CreateApiKeyResponse } from "../types/apiKey";
 import {
   expiryOptionsFor,
   apiBaseUrl,
@@ -23,6 +23,8 @@ import { Chip, StatusBadge } from "./StatusBadge";
  * 한도·최대 개수는 BE 응답(limits)으로 표시하고 하드코딩하지 않는다.
  * 무제한 키는 만들 때만 정한다 — 체크는 관리자 앱 기능 openapi_unlimited(시스템 관리자)가 있을 때만 보인다.
  * 만든 뒤에는 바꿀 수 없다(그만 쓰려면 무효화). 실제 차단은 BE(auth-service)가 한다.
+ * 쓸 수 있는 API(키 범위)도 만들 때만 고른다 — 고를 수 있는 것(켜져 있고 내 역할 · 팀으로 쓸 수 있는 것)은
+ * 목록 응답 endpoints 로 받아 묶음(샘플 · 패턴)별로 보여 준다. 범위 밖 호출은 openapi-service 가 403 key_scope 로 막는다.
  */
 export function ApiKeyModal({
   isOpen,
@@ -44,6 +46,8 @@ export function ApiKeyModal({
   const [name, setName] = useState("");
   const [expiryIdx, setExpiryIdx] = useState(0);
   const [unlimited, setUnlimited] = useState(false);
+  const [choices, setChoices] = useState<ApiEndpointChoice[]>([]);
+  const [picked, setPicked] = useState<string[]>([]);
   const [creating, setCreating] = useState(false);
 
   // 무효화 확인 — 그 줄 아래에 설명과 [무효화] [취소] 를 펼친다 (브라우저 confirm 을 쓰지 않는다)
@@ -56,6 +60,7 @@ export function ApiKeyModal({
       const res = await listApiKeys();
       setKeys(res.api_keys);
       setLimits(res.limits);
+      setChoices(res.endpoints ?? []);
     } catch {
       setError("키 목록을 불러오지 못했습니다.");
     } finally {
@@ -69,6 +74,7 @@ export function ApiKeyModal({
       setCopied(null);
       setConfirmIdx(null);
       setUnlimited(false);
+      setPicked([]);
       void load();
     }
   }, [isOpen, load]);
@@ -82,22 +88,29 @@ export function ApiKeyModal({
         name: name.trim(),
         expires_in_days: expiryOptions[expiryIdx].days,
         ...(unlimited ? { unlimited: true } : {}),
+        // 고른 순서가 아니라 목록 순서로
+        endpoints: choices.map((c) => c.key).filter((k) => picked.includes(k)),
       });
       setCreated(res);
       setCopied(null);
       setName("");
       setUnlimited(false);
+      setPicked([]);
       await load();
     } catch (err: unknown) {
-      const status = (err as { response?: { status?: number } }).response?.status;
+      const res = (err as { response?: { status?: number; data?: { detail?: unknown } } }).response;
+      const status = res?.status;
+      const detail = typeof res?.data?.detail === "string" ? res.data.detail : null;
+      await load(); // 목록을 먼저 다시 읽는다 — load 가 오류를 지우므로 문구는 그 뒤에
       setError(
         status === 409
           ? `활성 키는 최대 ${limits?.max_active ?? 5}개입니다. 쓰지 않는 키를 먼저 무효화하세요.`
           : status === 403 && unlimited
             ? "무제한 키는 시스템 관리자만 만들 수 있습니다."
-            : "키를 만들지 못했습니다.",
+            : status === 400 && detail
+              ? detail // 고를 수 없는 API (그사이 관리자가 끄거나 권한이 바뀜) 등 — BE 문구 그대로
+              : "키를 만들지 못했습니다.",
       );
-      await load();
     } finally {
       setCreating(false);
     }
@@ -291,10 +304,23 @@ export function ApiKeyModal({
               keys.map((k) => (
                 <Fragment key={k.idx}>
                 <tr>
-                  <td style={cell} title={k.name}>
+                  <td style={{ ...cell, height: "52px" }} title={`${k.name}\n쓸 수 있는 API: ${scopeText(k)}`}>
                     <span style={{ display: "inline-flex", alignItems: "center", gap: "6px", maxWidth: "100%" }}>
                       <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{k.name}</span>
                       {k.unlimited && <Chip>무제한</Chip>}
+                    </span>
+                    <span
+                      data-scope
+                      style={{
+                        display: "block",
+                        marginTop: "2px",
+                        fontSize: "12px",
+                        color: theme.colors.textMuted,
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                      }}
+                    >
+                      {scopeText(k)}
                     </span>
                   </td>
                   <td style={{ ...cell, ...mono }} title={`${k.key_prefix}…`}>{k.key_prefix}…</td>
@@ -401,13 +427,16 @@ export function ApiKeyModal({
             ))}
           </select>
         </label>
-        <Button type="submit" disabled={atMax || creating || !name.trim()} style={{ height: "36px" }}>
+        <Button type="submit" disabled={atMax || creating || !name.trim() || picked.length === 0} style={{ height: "36px" }}>
           만들기
         </Button>
+        <ScopePicker choices={choices} picked={picked} onChange={setPicked} disabled={atMax} loading={loading} />
         <UnlimitedCheck checked={unlimited} onChange={setUnlimited} disabled={atMax} />
       </form>
       {!atMax && (
-        <p style={{ ...muted, margin: "6px 0 0" }}>이름을 넣으면 만들기가 켜집니다. 만든 키는 목록의 "복사" 로 언제든 다시 복사합니다.</p>
+        <p style={{ ...muted, margin: "6px 0 0" }}>
+          이름과 쓸 수 있는 API 를 하나 이상 고르면 만들기가 켜집니다. 쓸 수 있는 API 는 만든 뒤 바꿀 수 없습니다(바꾸려면 새 키를 만들고 옛 키는 무효화). 만든 키는 목록의 "복사" 로 언제든 다시 복사합니다.
+        </p>
       )}
       {atMax && (
         <p style={{ ...muted, margin: "0 0 8px" }}>
@@ -420,6 +449,124 @@ export function ApiKeyModal({
         </Button>
       </div>
     </Modal>
+  );
+}
+
+/** 키 목록 둘째 줄 — 그 키로 부를 수 있는 API */
+function scopeText(k: ApiKeyItem): string {
+  if (k.endpoints_all) return "전체 API";
+  const names = k.endpoints ?? [];
+  return names.length ? names.join(" · ") : "쓸 수 있는 API 없음";
+}
+
+/**
+ * 새 키 "쓸 수 있는 API" — 묶음(샘플 · 패턴)별 한 줄, 묶음마다 "전체".
+ * 보이는 것은 BE 가 거른 것(켜져 있고 내 역할 · 팀으로 쓸 수 있는 것)뿐이다.
+ */
+function ScopePicker({
+  choices,
+  picked,
+  onChange,
+  disabled,
+  loading,
+}: {
+  choices: ApiEndpointChoice[];
+  picked: string[];
+  onChange: (keys: string[]) => void;
+  disabled: boolean;
+  loading: boolean;
+}) {
+  const { theme } = useThemeStore();
+  const groups: { name: string; items: ApiEndpointChoice[] }[] = [];
+  for (const c of choices) {
+    const g = groups.find((x) => x.name === c.group);
+    if (g) g.items.push(c);
+    else groups.push({ name: c.group, items: [c] });
+  }
+  const toggle = (keys: string[], on: boolean) =>
+    onChange(on ? [...picked, ...keys.filter((k) => !picked.includes(k))] : picked.filter((k) => !keys.includes(k)));
+  const label: CSSProperties = {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "6px",
+    fontSize: theme.fontSize.sm,
+    color: theme.colors.text,
+    cursor: disabled ? "default" : "pointer",
+    whiteSpace: "nowrap",
+  };
+  return (
+    <fieldset
+      aria-label="쓸 수 있는 API"
+      disabled={disabled}
+      style={{ flexBasis: "100%", margin: "4px 0 0", padding: 0, minWidth: 0, border: `1px solid ${theme.colors.border}`, borderRadius: theme.radius.md }}
+    >
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          height: "36px",
+          padding: "0 12px",
+          background: theme.colors.tableHead,
+          borderBottom: groups.length ? `1px solid ${theme.colors.border}` : "none",
+          fontSize: theme.fontSize.sm,
+          fontWeight: 600,
+          color: theme.colors.textSecondary,
+        }}
+      >
+        쓸 수 있는 API
+        <span style={{ flex: 1 }} />
+        <span style={{ fontWeight: 400, color: theme.colors.textMuted }}>
+          {picked.length ? `${picked.length}개 고름` : "하나 이상 고르세요"}
+        </span>
+      </div>
+      {!loading && groups.length === 0 && (
+        <p style={{ margin: 0, padding: "10px 12px", fontSize: theme.fontSize.sm, color: theme.colors.textMuted }}>
+          지금 내 권한으로 쓸 수 있는 공개 API 가 없습니다.
+        </p>
+      )}
+      {groups.map((g, i) => {
+        const keys = g.items.map((c) => c.key);
+        const all = keys.every((k) => picked.includes(k));
+        const some = !all && keys.some((k) => picked.includes(k));
+        return (
+          <div
+            key={g.name}
+            role="group"
+            aria-label={g.name}
+            style={{
+              display: "grid",
+              gridTemplateColumns: "72px 1fr",
+              alignItems: "center",
+              minHeight: "44px",
+              padding: "6px 12px",
+              borderTop: i ? `1px solid ${theme.colors.border}` : "none",
+            }}
+          >
+            <b style={{ fontSize: theme.fontSize.sm, fontWeight: 600, color: theme.colors.text }}>{g.name}</b>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 20px" }}>
+              <label style={{ ...label, color: theme.colors.textMuted }}>
+                <input
+                  type="checkbox"
+                  aria-label={`${g.name} 전체`}
+                  checked={all}
+                  ref={(el) => {
+                    if (el) el.indeterminate = some;
+                  }}
+                  onChange={(e) => toggle(keys, e.target.checked)}
+                />
+                전체
+              </label>
+              {g.items.map((c) => (
+                <label key={c.key} style={label}>
+                  <input type="checkbox" checked={picked.includes(c.key)} onChange={(e) => toggle([c.key], e.target.checked)} />
+                  {c.name}
+                </label>
+              ))}
+            </div>
+          </div>
+        );
+      })}
+    </fieldset>
   );
 }
 

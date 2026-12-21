@@ -92,6 +92,7 @@ export type {
   VUser,
 } from "./types/auth";
 export type {
+  ApiEndpointChoice,
   ApiKeyItem,
   ApiKeyLimits,
   ApiKeyListResponse,

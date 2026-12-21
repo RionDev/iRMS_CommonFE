@@ -96,8 +96,9 @@
 | `LoginResponse`  | `types/auth.ts`            | `access_token`, `refresh_token` (현재 `TokenPair` 와 동일)   |
 | `ApiKeyItem`     | `types/apiKey.ts`          | 키 목록 항목 (`key_prefix`, `usage_today` 등, 전문 없음)      |
 | `ApiKeyLimits`   | `types/apiKey.ts`          | `per_minute`, `per_day`, `max_active`, `unlimited_allowed`, `search_max_results` |
-| `ApiKeyListResponse` | `types/apiKey.ts`      | `limits`(역할별), `api_keys[]` (`revoked_by_admin` 포함)      |
-| `CreateApiKeyRequest` | `types/apiKey.ts`     | `name`, `expires_in_days?`                                   |
+| `ApiKeyListResponse` | `types/apiKey.ts`      | `limits`(역할별), `api_keys[]` (`revoked_by_admin` · `endpoints` 포함), `endpoints`(고를 수 있는 API) |
+| `ApiEndpointChoice` | `types/apiKey.ts`       | 새 키에서 고를 수 있는 공개 API `{ key, name, group }`        |
+| `CreateApiKeyRequest` | `types/apiKey.ts`     | `name`, `expires_in_days?`, `unlimited?`, `endpoints`(쓸 수 있는 API, 하나 이상) |
 | `CreateApiKeyResponse` | `types/apiKey.ts`    | 생성 응답. `key` 전문은 여기서만                             |
 | `AppInfo`        | `stores/appsStore.ts`      | `{ idx, path, name }` — 앱 정보 타입                         |
 | `SignupRequest`  | `types/signup.ts`          | 회원가입 요청 타입                                           |

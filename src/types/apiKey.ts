@@ -14,6 +14,19 @@ export interface ApiKeyItem {
   revoked_by_admin: boolean;
   /** 무제한 키 — 분당 · 하루 한도를 세지 않는다. 만들 때만 정하고 바꿀 수 없다 */
   unlimited: boolean;
+  /** 이 키로 부를 수 있는 공개 API 이름 (만들 때 고름, 목록 순서) */
+  endpoints: string[];
+  /** 지금 있는 공개 API 를 모두 부를 수 있는지 */
+  endpoints_all: boolean;
+}
+
+/** 새 키에서 고를 수 있는 공개 API — 켜져 있고 요청자 역할 · 팀으로 쓸 수 있는 것만 (BE 가 거름) */
+export interface ApiEndpointChoice {
+  /** 엔드포인트 키 — 만들기 요청 endpoints 에 넣는 값 */
+  key: string;
+  name: string;
+  /** 화면 묶음 (샘플 · 패턴 등) */
+  group: string;
 }
 
 /** 현재 한도 (요청자 역할 기준, BE 환경변수 값). 하드코딩하지 말고 이 값을 표시한다. */
@@ -30,6 +43,8 @@ export interface ApiKeyLimits {
 export interface ApiKeyListResponse {
   limits: ApiKeyLimits;
   api_keys: ApiKeyItem[];
+  /** 새 키에서 고를 수 있는 공개 API (목록 순서) */
+  endpoints: ApiEndpointChoice[];
 }
 
 export interface CreateApiKeyRequest {
@@ -38,6 +53,8 @@ export interface CreateApiKeyRequest {
   expires_in_days?: number | null;
   /** 무제한 키 — 시스템 관리자(/admin 기능 openapi_unlimited)만. 아니면 BE 403 */
   unlimited?: boolean;
+  /** 이 키로 부를 수 있는 공개 API (엔드포인트 키, 하나 이상). 만든 뒤 바꿀 수 없다 */
+  endpoints: string[];
 }
 
 /** 전문(key)은 이 응답에서만 받을 수 있다. */
@@ -48,4 +65,5 @@ export interface CreateApiKeyResponse {
   key_prefix: string;
   expires_at: string | null;
   unlimited: boolean;
+  endpoints: string[];
 }
